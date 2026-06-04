@@ -53,6 +53,7 @@ const sampleUrls = [
   "/resources/offer-letter-templates/formal-job-offer-template/",
   "/resources/policy-templates/",
   "/resources/policy-templates/employee-payroll-advance-policy-template/",
+  "/resources/policy-templates/employee-pto-and-vacation-request-policy/",
   "/resources/rejection-letter-templates/",
   "/resources/rejection-letter-templates/formal-rejection-letter-template/",
   "/resources/interview-letter-templates/",

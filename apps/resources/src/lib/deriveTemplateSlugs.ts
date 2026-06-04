@@ -1,5 +1,5 @@
+import { buildPolicySlugRegistry } from "./policy-template-slug";
 import { templateSlugFromTitle } from "./resources/paths";
-import { CompanyPolicies } from "./marketing-data/PolicyTemplateConstants";
 import { JobDescriptions } from "./marketing-data/DescriptionTemplateConstants";
 import {
   offerTemplates,
@@ -42,15 +42,9 @@ export const jobDescriptionTemplateSlugs: string[] = (() => {
   return out;
 })();
 
-export const policyTemplateSlugs: string[] = (() => {
-  const out: string[] = [];
-  for (const list of Object.values(CompanyPolicies)) {
-    for (const policy of list) {
-      out.push(templateSlugFromTitle(policy));
-    }
-  }
-  return out;
-})();
+const policySlugRegistry = buildPolicySlugRegistry();
+
+export const policyTemplateSlugs: string[] = policySlugRegistry.slugs;
 
 export const offerTemplateSlugs: string[] = uniqueSlugsFromPaths([
   ...offerTemplates,
@@ -84,15 +78,7 @@ export const jobDescriptionTitleBySlug: Map<string, string> = (() => {
   return m;
 })();
 
-export const policyLabelBySlug: Map<string, string> = (() => {
-  const m = new Map<string, string>();
-  for (const list of Object.values(CompanyPolicies)) {
-    for (const policy of list) {
-      m.set(templateSlugFromTitle(policy), policy);
-    }
-  }
-  return m;
-})();
+export const policyLabelBySlug: Map<string, string> = policySlugRegistry.titleBySlug;
 
 export const offerTitleBySlug: Map<string, string> = (() => {
   const m = new Map<string, string>();

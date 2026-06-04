@@ -1,4 +1,5 @@
 import type { PolicyTemplate } from "Modules/Marketing/Resources/Templates/TemplateModel";
+import * as policyPageConstants from "Modules/Marketing/Resources/Templates/PolicyTemplates/PolicyTemplatePageConstants/CompanyPoliciesConstants";
 
 export function policyTemplateSlug(s: string): string {
   return s
@@ -30,22 +31,44 @@ export function resolveListLabelToPolicySlug(
   return null;
 }
 
-export async function loadAllPolicyTemplates(): Promise<PolicyTemplate[]> {
-  const mod = await import(
-    "Modules/Marketing/Resources/Templates/PolicyTemplates/PolicyTemplatePageConstants/CompanyPoliciesConstants"
+function isPolicyTemplateExport(v: unknown): v is PolicyTemplate {
+  return (
+    !!v &&
+    typeof v === "object" &&
+    typeof (v as PolicyTemplate).title === "string" &&
+    Array.isArray((v as PolicyTemplate).sections)
   );
-  const typed = mod as Record<string, unknown>;
+}
+
+/** All policy detail pages from CompanyPoliciesConstants (canonical slug source). */
+export function loadAllPolicyTemplatesSync(): PolicyTemplate[] {
+  const typed = policyPageConstants as Record<string, unknown>;
   const out: PolicyTemplate[] = [];
   for (const key of Object.keys(typed)) {
-    const v = typed[key] as { title?: string; sections?: unknown };
-    if (
-      v &&
-      typeof v === "object" &&
-      typeof v.title === "string" &&
-      Array.isArray(v.sections)
-    ) {
-      out.push(v as PolicyTemplate);
-    }
+    const v = typed[key];
+    if (isPolicyTemplateExport(v)) out.push(v);
   }
   return out;
+}
+
+export async function loadAllPolicyTemplates(): Promise<PolicyTemplate[]> {
+  return loadAllPolicyTemplatesSync();
+}
+
+/** Slugs and titles for static route generation — must match PolicyTemplateHome links. */
+export function buildPolicySlugRegistry(): {
+  slugs: string[];
+  titleBySlug: Map<string, string>;
+} {
+  const seen = new Set<string>();
+  const slugs: string[] = [];
+  const titleBySlug = new Map<string, string>();
+  for (const t of loadAllPolicyTemplatesSync()) {
+    const slug = policyTemplateSlug(t.title);
+    if (seen.has(slug)) continue;
+    seen.add(slug);
+    slugs.push(slug);
+    titleBySlug.set(slug, t.title);
+  }
+  return { slugs, titleBySlug };
 }

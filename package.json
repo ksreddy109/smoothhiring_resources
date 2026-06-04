@@ -11,6 +11,7 @@
     "type-check": "turbo type-check",
     "verify": "turbo run build type-check lint",
     "verify:static": "node ./tools/verify-static-pages.mjs",
+    "verify:policy-slugs": "node ./tools/verify-policy-slugs.mjs",
     "verify:hydration": "node ./tools/verify-static-hydration.mjs --base-url http://localhost:3001 --all",
     "deploy:static": "bash ./scripts/deploy-s3.sh",
     "cms:seed": "node ./tools/seed-resources-cms.mjs"
