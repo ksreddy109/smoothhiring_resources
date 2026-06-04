@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import { Mulish } from "next/font/google";
 import Script from "next/script";
 import {
   GTM_HEAD_SCRIPT,
@@ -10,10 +10,10 @@ import { SeoWebSiteJsonLd } from "@/components/SeoWebSiteJsonLd";
 import { getSiteUrl, sitePath } from "@/lib/site";
 import "./globals.css";
 
-const poppins = Poppins({
-  variable: "--font-poppins",
+const mulish = Mulish({
+  variable: "--font-mulish",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 const rootDesc =
@@ -61,7 +61,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={poppins.variable}>
+    <html lang="en" className={mulish.variable}>
       <head>
         <Script id="gtm-smoothhiring-resources" strategy="beforeInteractive">
           {GTM_HEAD_SCRIPT}

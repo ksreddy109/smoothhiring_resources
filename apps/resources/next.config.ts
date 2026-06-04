@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
     config.resolve = config.resolve ?? {};
     config.resolve.alias = {
       ...(config.resolve.alias as Record<string, string | false | string[]>),
+      // Legacy react-quill (breaks on React 19) — force any transitive import to the maintained fork.
+      "react-quill": "react-quill-new",
       Modules: path.join(appSrc, "Modules"),
       store: path.join(appSrc, "store"),
       shared: path.join(appSrc, "shared"),

@@ -1,16 +1,16 @@
 :root {
   --background: #ffffff;
-  --surface: #fafbfc;
-  --surface-muted: #f2f4f7;
-  --foreground: #101828;
-  --muted: #475467;
+  --surface: #ffffff;
+  --surface-muted: #f6f6f6;
+  --foreground: #222222;
+  --muted: #4f4f4f;
   --muted-light: #667085;
   --border: #e4e7ec;
   --border-strong: #d0d5dd;
   --brand: #74c05a;
   --brand-dark: #5a9f4a;
-  --accent: #417ee3;
-  --accent-muted: #eff4ff;
+  --accent: #238cb9;
+  --accent-muted: #eff8f0;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -28,7 +28,9 @@ body {
   padding: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-poppins), "Poppins", system-ui, sans-serif;
+  font-family: var(--font-mulish), "Mulish", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 a {
@@ -37,7 +39,7 @@ a {
 }
 
 a:hover {
-  color: var(--accent);
+  color: var(--brand-dark);
 }
 
 ::selection {
@@ -48,4 +50,52 @@ a:hover {
 strong,
 b {
   font-weight: 600;
+}
+
+/* Quill editor — match marketing surfaces (less default “app” chrome) */
+.ql-toolbar.ql-snow {
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  padding: 10px 12px;
+  font-family: inherit;
+}
+
+.ql-container.ql-snow {
+  border: none;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.ql-editor {
+  min-height: 200px;
+  line-height: 1.7;
+  color: var(--foreground);
+}
+
+.ql-editor.ql-blank::before {
+  color: var(--muted-light);
+  font-style: normal;
+}
+
+.ql-snow .ql-stroke {
+  stroke: var(--muted);
+}
+
+.ql-snow .ql-fill {
+  fill: var(--muted);
+}
+
+.ql-snow .ql-picker-label:hover,
+.ql-snow .ql-picker-item:hover,
+.ql-snow button:hover .ql-stroke,
+.ql-snow button.ql-active .ql-stroke {
+  stroke: var(--brand-dark);
+}
+
+.ql-snow button:hover .ql-fill,
+.ql-snow button.ql-active .ql-fill {
+  fill: var(--brand-dark);
 }

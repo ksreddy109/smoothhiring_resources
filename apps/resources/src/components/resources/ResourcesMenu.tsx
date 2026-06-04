@@ -99,7 +99,7 @@ export const ResourcesMenu = () => {
                     {
                         title: "Support & Learning",
                         items: [
-                            { name: "Help Center", icon: "fa-question-circle", url: "https://help.smoothhiring.com/help", description: "Comprehensive guides and troubleshooting" },
+                            { name: "Help Center", icon: "fa-question-circle", url: "https://smoothhiring.com/help/", description: "Comprehensive guides and troubleshooting" },
                             { name: "Case Studies", icon: "fa-lightbulb", url: "https://smoothhiring.com/case-studies/", description: "Success stories and best practices" },
                             { name: "Blogs", icon: "fa-newspaper", url: "https://smoothhiring.com/blog/", description: "Latest insights and industry trends" },
                             { name: "FAQs", icon: "fa-comments", url: "https://smoothhiring.com/frequently-asked-questions/", description: "Quick answers to common questions" }

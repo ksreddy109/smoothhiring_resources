@@ -1,13 +1,15 @@
 import { createTheme, responsiveFontSizes } from "@mui/material/styles";
 
+/** Aligns with smoothhiring.com marketing (theme.json): green primary, Mulish, light surfaces. */
 export const muiTheme = responsiveFontSizes(
   createTheme({
     palette: {
-      primary: { main: "#417ee3", dark: "#2f5fb8", light: "#6b9aed" },
+      primary: { main: "#74C05A", dark: "#5a9f4a", light: "#8fd078", contrastText: "#ffffff" },
+      secondary: { main: "#238CB9", dark: "#1a6d92", light: "#4ba3cc", contrastText: "#ffffff" },
       success: { main: "#74C05A", dark: "#5a9f4a", contrastText: "#ffffff" },
       text: {
-        primary: "#101828",
-        secondary: "#475467",
+        primary: "#222222",
+        secondary: "#4F4F4F",
       },
       divider: "#e4e7ec",
       background: {
@@ -15,52 +17,52 @@ export const muiTheme = responsiveFontSizes(
         paper: "#ffffff",
       },
       grey: {
-        50: "#f9fafb",
+        50: "#f6f6f6",
         100: "#f2f4f7",
         200: "#e4e7ec",
       },
     },
     shape: {
-      borderRadius: 8,
+      borderRadius: 10,
     },
     typography: {
-      fontFamily: 'var(--font-poppins), "Poppins", system-ui, sans-serif',
-      fontSize: 14,
+      fontFamily: 'var(--font-mulish), "Mulish", system-ui, sans-serif',
+      fontSize: 15,
       h1: {
-        fontSize: "clamp(2rem, 4vw, 2.75rem)",
-        fontWeight: 500,
+        fontSize: "clamp(2.25rem, 4.5vw, 3rem)",
+        fontWeight: 600,
         letterSpacing: "-0.03em",
-        lineHeight: 1.15,
+        lineHeight: 1.12,
       },
       h2: {
-        fontSize: "clamp(1.5rem, 2.5vw, 2rem)",
-        fontWeight: 500,
+        fontSize: "clamp(1.75rem, 3vw, 2.25rem)",
+        fontWeight: 600,
         letterSpacing: "-0.02em",
-        lineHeight: 1.25,
+        lineHeight: 1.2,
       },
-      h3: { fontSize: "1.375rem", fontWeight: 500, letterSpacing: "-0.01em" },
-      h4: { fontSize: "1.125rem", fontWeight: 500 },
-      h5: { fontSize: "1rem", fontWeight: 500 },
-      h6: { fontSize: "0.9375rem", fontWeight: 500 },
-      body1: { fontSize: "1rem", fontWeight: 400, lineHeight: 1.65 },
-      body2: { fontSize: "0.875rem", fontWeight: 400, lineHeight: 1.6 },
-      subtitle1: { fontSize: "1.0625rem", fontWeight: 500, lineHeight: 1.4 },
-      subtitle2: { fontSize: "0.9375rem", fontWeight: 500 },
+      h3: { fontSize: "1.5rem", fontWeight: 600, letterSpacing: "-0.01em" },
+      h4: { fontSize: "1.25rem", fontWeight: 600 },
+      h5: { fontSize: "1.0625rem", fontWeight: 600 },
+      h6: { fontSize: "1rem", fontWeight: 600 },
+      body1: { fontSize: "1rem", fontWeight: 400, lineHeight: 1.7 },
+      body2: { fontSize: "0.9375rem", fontWeight: 400, lineHeight: 1.65 },
+      subtitle1: { fontSize: "1.0625rem", fontWeight: 600, lineHeight: 1.45 },
+      subtitle2: { fontSize: "0.9375rem", fontWeight: 600 },
       overline: {
         fontSize: "0.75rem",
-        fontWeight: 500,
-        letterSpacing: "0.08em",
+        fontWeight: 600,
+        letterSpacing: "0.06em",
         textTransform: "uppercase",
         lineHeight: 1.4,
       },
-      button: { fontSize: "0.9375rem", fontWeight: 500 },
+      button: { fontSize: "0.9375rem", fontWeight: 600 },
     },
     components: {
       MuiCssBaseline: {
         styleOverrides: {
           body: {
-            WebkitFontSmoothing: "auto",
-            MozOsxFontSmoothing: "auto",
+            WebkitFontSmoothing: "antialiased",
+            MozOsxFontSmoothing: "grayscale",
           },
           strong: { fontWeight: 600 },
           b: { fontWeight: 600 },
@@ -73,6 +75,7 @@ export const muiTheme = responsiveFontSizes(
           outlined: {
             borderRadius: 12,
             borderColor: "#e4e7ec",
+            boxShadow: "0 1px 2px rgba(16, 24, 40, 0.04)",
           },
         },
       },
@@ -81,13 +84,13 @@ export const muiTheme = responsiveFontSizes(
         styleOverrides: {
           root: ({ theme }) => ({
             textTransform: "none",
-            borderRadius: 8,
-            fontWeight: 500,
-            paddingLeft: 16,
-            paddingRight: 16,
+            borderRadius: 10,
+            fontWeight: 600,
+            paddingLeft: 18,
+            paddingRight: 18,
             [theme.breakpoints.up("sm")]: {
-              paddingLeft: 20,
-              paddingRight: 20,
+              paddingLeft: 22,
+              paddingRight: 22,
             },
           }),
           sizeMedium: ({ theme }) => ({
@@ -100,18 +103,8 @@ export const muiTheme = responsiveFontSizes(
               lineHeight: 1.25,
             },
           }),
-          sizeLarge: ({ theme }) => ({
-            [theme.breakpoints.down("sm")]: {
-              minHeight: 40,
-              height: 40,
-              maxHeight: 40,
-              padding: "8px 16px",
-              fontSize: "0.9375rem",
-              lineHeight: 1.25,
-            },
-          }),
           containedPrimary: {
-            "&:hover": { backgroundColor: "#2f5fb8" },
+            "&:hover": { backgroundColor: "#5a9f4a" },
           },
           containedSuccess: {
             color: "#ffffff",
@@ -120,23 +113,39 @@ export const muiTheme = responsiveFontSizes(
           outlined: {
             borderColor: "#d0d5dd",
             "&:hover": {
-              borderColor: "#417ee3",
-              backgroundColor: "#eff4ff",
+              borderColor: "#74C05A",
+              backgroundColor: "rgba(116, 192, 90, 0.06)",
             },
           },
         },
       },
       MuiChip: {
         styleOverrides: {
-          root: { fontWeight: 500 },
+          root: { fontWeight: 600 },
           outlined: {
             borderColor: "#d0d5dd",
-            backgroundColor: "#f9fafb",
+            backgroundColor: "#ffffff",
           },
         },
       },
       MuiTextField: {
         defaultProps: { size: "small", fullWidth: true },
+        styleOverrides: {
+          root: {
+            "& .MuiOutlinedInput-root": {
+              borderRadius: 10,
+              backgroundColor: "#ffffff",
+            },
+          },
+        },
+      },
+      MuiLink: {
+        styleOverrides: {
+          root: {
+            color: "#5a9f4a",
+            "&:hover": { color: "#457336" },
+          },
+        },
       },
     },
   }),

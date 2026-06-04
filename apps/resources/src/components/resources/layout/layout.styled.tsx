@@ -17,9 +17,9 @@ export const MarketingLinkCardRoot = styled(ResourceLink)({
   textDecoration: 'none',
 });
 
-/** Hero title — lighter than default ResourceHeroTitle (700). */
+/** Hero title — matches marketing site weight. */
 export const MarketingHeroTitle = styled(ResourceHeroTitle)({
-  fontWeight: 500,
+  fontWeight: 600,
 }) as typeof ResourceHeroTitle;
 
 /** Full-width content below hero on generator pages (no extra horizontal gutter). */
@@ -46,9 +46,10 @@ export const MarketingIconWrapMd = styled(MarketingIconWrap)({
 export const MarketingHeroPaper = styled(ShPaper)(({ theme }) => ({
   marginTop: theme.spacing(1.5),
   marginBottom: theme.spacing(3),
-  borderRadius: theme.shape.borderRadius * 2,
-  backgroundColor: theme.palette.grey[50],
+  borderRadius: theme.shape.borderRadius * 1.5,
+  backgroundColor: theme.palette.background.paper,
   borderColor: theme.palette.divider,
+  boxShadow: '0 1px 3px rgba(16, 24, 40, 0.06)',
   overflow: 'hidden',
   [theme.breakpoints.up('sm')]: {
     marginTop: theme.spacing(2),
@@ -165,7 +166,7 @@ export const MarketingLinkCardIconBox = styled(Stack)(({ theme }) => ({
   width: 36,
   height: 36,
   borderRadius: theme.shape.borderRadius,
-  backgroundColor: theme.palette.action.hover,
+  backgroundColor: alpha(theme.palette.primary.main, 0.1),
   color: theme.palette.primary.main,
 }));
 

@@ -3,8 +3,10 @@ import { ShPaper } from '@/integrations/smooth-hiring-ui';
 import { ResourceMarketingCtaButton } from './resource-buttons.styled';
 
 export const ResourceCtaPaper = styled(ShPaper)(({ theme }) => ({
-  borderRadius: theme.shape.borderRadius * 2,
-  backgroundColor: theme.palette.grey[50],
+  borderRadius: theme.shape.borderRadius * 1.5,
+  backgroundColor: theme.palette.background.paper,
+  border: `1px solid ${theme.palette.divider}`,
+  boxShadow: '0 1px 3px rgba(16, 24, 40, 0.06)',
   padding: theme.spacing(2.5, 2),
   overflow: 'hidden',
   [theme.breakpoints.up('sm')]: {

@@ -44,7 +44,7 @@ export function MarketingHero({ eyebrow, title, description, children }: Props) 
         {eyebrow != null ? renderEyebrow(eyebrow) : null}
 
         {typeof title === 'string' ? (
-          <MarketingHeroTitle component="h1" variant="h4">
+          <MarketingHeroTitle component="h1" variant="h2">
             {title}
           </MarketingHeroTitle>
         ) : (
