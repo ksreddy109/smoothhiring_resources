@@ -2,14 +2,14 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import BookmarkAddIcon from '@mui/icons-material/BookmarkAdd';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import WysiwygOutlinedIcon from '@mui/icons-material/WysiwygOutlined';
-import { Box, List, ListItem, ListItemText, Rating, Stack, Typography } from '@mui/material';
+import { Box, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
 import { Notification, useNotification } from 'Modules/Core/Notification';
 import { useAppDispatch, useAppSelector } from 'helpers/hooks';
 import { useEffect, useState } from 'react';
-import { SHSignUpLink } from 'shared/constants';
+import { SHHiringUrl } from '@/lib/resources-constants';
 import { IAiJobDescriptionAndInterviewKitPayload } from 'store/slices/app/app-model';
 import { getAiJobDescriptionByTitle } from 'store/slices/app/resources-slice';
-import { AI_TOOLS_DETAILS_JOB_DESCRIPTION, AI_TOOLS_TITLE_JOB_DESCRIPTION, CUSTOMER_TESTIMONIAL } from './ResourcesConstants';
+import { AI_TOOLS_DETAILS_JOB_DESCRIPTION, AI_TOOLS_TITLE_JOB_DESCRIPTION } from './ResourcesConstants';
 import { MarketingFlushContainer, MarketingHero, MarketingPage } from '@/components/resources/layout';
 import { ResourceCTA } from './ResourceCTA';
 import {
@@ -142,16 +142,6 @@ export const AiJobDescriptionPage = () => {
           </ShPaper>
         </Box>
 
-        <Stack paddingY={2} spacing={0.5} justifyContent='center' alignItems='center'>
-          <Typography variant='body2' textAlign='center' color='text.secondary' maxWidth={600} fontStyle='italic'>
-            "{CUSTOMER_TESTIMONIAL.testimonial}"
-          </Typography>
-          <Stack direction='row' spacing={2} alignItems='center' paddingTop={0.5}>
-            <Typography variant='caption' color='text.secondary'>{CUSTOMER_TESTIMONIAL.name}</Typography>
-            <Rating size='small' name='fixed-rating' value={CUSTOMER_TESTIMONIAL.rating} readOnly />
-          </Stack>
-        </Stack>
-
         {showResultPanel && (
           <Box marginBottom={2}>
             <ShPaper variant='outlined'>
@@ -161,13 +151,13 @@ export const AiJobDescriptionPage = () => {
                 <>
                   <ResourceActionRowEnd>
                     <ShGreenBtn
-                      href={SHSignUpLink}
+                      component="a" href={SHHiringUrl}
                       size='medium'
                       startIcon={<BookmarkAddIcon />}
                       variant='contained'
                       disableElevation
                     >
-                      Post This Job to 100+ Boards Instantly!
+                      Explore hiring software
                     </ShGreenBtn>
                     <ShButton
                       color='primary'
@@ -196,7 +186,7 @@ export const AiJobDescriptionPage = () => {
           <Stack spacing={0.5} maxWidth={560}>
             <Typography variant='subtitle1'>Format that gets read</Typography>
             <Typography variant='body2' color='text.secondary'>
-              Most candidates spend fewer than 15 seconds on a job description. Our tool creates well-structured, scannable postings that communicate the essentials quickly.
+              Review your draft for a clear role summary, responsibilities and requirements before you copy it.
             </Typography>
           </Stack>
         </Stack>
@@ -228,7 +218,7 @@ export const AiJobDescriptionPage = () => {
             Why Use an AI Job Description Generator
           </Typography>
           <Typography variant='body1' color='text.secondary' paragraph>
-            An AI job description generator removes the blank-page problem. Instead of starting from scratch, you enter a job title and a few details, and the tool produces a structured, professional draft in seconds. It keeps your formatting consistent across every role, suggests inclusive language automatically, and helps you avoid the vague or biased phrasing that quietly narrows your applicant pool. For busy hiring managers and recruiters, that means less time writing and more time talking to candidates — without sacrificing quality or consistency.
+            Start a draft with a job title, industry and optional company context. Review the responsibilities and requirements, edit the wording and copy the text into your job posting.
           </Typography>
         </Box>
 

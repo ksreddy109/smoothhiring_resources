@@ -3,7 +3,7 @@
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { Typography } from '@mui/material';
 import { ResourceCTAStack } from '@/integrations/smooth-hiring-ui';
-import { SHSignUpLink } from '@/lib/resources-constants';
+import { SHHiringUrl } from '@/lib/resources-constants';
 import {
   ResourceCtaButton,
   ResourceCtaCopy,
@@ -21,9 +21,10 @@ type ResourceCTAProps = {
 export const ResourceCTA = ({
   title = 'Ready to hire with less busywork?',
   subtitle =
-    'Post to LinkedIn, Indeed, Talent.com, and 100+ more job boards from one place — free to get started.',
-  buttonText = 'Post a free job',
+    'Explore job posting, applicant tracking and interview tools for your team.',
+  buttonText = 'Explore hiring software',
 }: ResourceCTAProps) => {
+  const actionLabel = /\bfree\b/i.test(buttonText) ? 'Explore hiring software' : buttonText;
   return (
     <ResourceCTAStack>
       <ResourceCtaPaper variant="outlined">
@@ -41,13 +42,14 @@ export const ResourceCTA = ({
             </Typography>
           </ResourceCtaCopy>
           <ResourceCtaButton
-            href={SHSignUpLink}
+            component="a"
+            href={SHHiringUrl}
             size="medium"
             variant="contained"
             disableElevation
             endIcon={<ArrowForwardIcon />}
           >
-            {buttonText}
+            {actionLabel}
           </ResourceCtaButton>
         </ResourceCtaRow>
       </ResourceCtaPaper>

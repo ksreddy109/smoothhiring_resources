@@ -5,7 +5,7 @@ import { ResourceMarketingActionRow } from '@/components/resources/resource-butt
 import { emailTemplateBySlug } from '@/lib/marketing-data/emailTemplateCatalog';
 import { useResourceParams } from '@/lib/resources/route-context';
 import { ShButton, ShGreenBtn, ShPaper } from '@smoothhiring/smooth-ui';
-import { SHSignUpUrl } from '@/lib/resources-constants';
+import { SHHiringUrl } from '@/lib/resources-constants';
 import { ResourceCTA } from './ResourceCTA';
 import { useNotification } from 'Modules/Core/Notification';
 import { useMemo } from 'react';
@@ -57,8 +57,8 @@ export const RecruitingEmailTemplatePage = () => {
           >
             Copy email
           </ShButton>
-          <ShGreenBtn href={SHSignUpUrl} variant='contained' disableElevation size='medium'>
-            Try SmoothHiring free
+          <ShGreenBtn component="a" href={SHHiringUrl} variant='contained' disableElevation size='medium'>
+            Explore hiring software
           </ShGreenBtn>
         </ResourceMarketingActionRow>
 
@@ -82,7 +82,7 @@ export const RecruitingEmailTemplatePage = () => {
         </Box>
       </ShPaper>
 
-      <ResourceCTA buttonText='Post a job free' />
+      <ResourceCTA />
     </MarketingPage>
   );
 };
