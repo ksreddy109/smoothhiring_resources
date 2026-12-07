@@ -1,9 +1,14 @@
-import type { CollectionConfig } from 'payload'
+import { ValidationError, type Where, type CollectionConfig } from 'payload'
+import { resourceContentError, resourcePathError, hasResourceBody } from '../lib/resource-content.ts'
 
 export const ResourcePages: CollectionConfig = {
   slug: 'resource-pages',
   access: {
-    read: () => true,
+    read: ({ req }): true | Where => req.user ? true : { and: [{ _status: { equals: 'published' } }, { status: { equals: 'published' } }] },
+    create: ({ req }) => Boolean(req.user),
+    update: ({ req }) => Boolean(req.user),
+    delete: ({ req }) => Boolean(req.user),
+    readVersions: ({ req }) => Boolean(req.user),
   },
   admin: {
     useAsTitle: 'title',
@@ -13,6 +18,17 @@ export const ResourcePages: CollectionConfig = {
   },
   versions: {
     drafts: true,
+  },
+  hooks: {
+    beforeChange: [({ data, originalDoc }) => {
+      const status = data._status ?? originalDoc?._status ?? 'draft'
+      const content = data.content === undefined ? originalDoc?.content : data.content
+      const error = resourceContentError(content)
+      if (error || (status === 'published' && !hasResourceBody(content))) {
+        throw new ValidationError({ errors: [{ path: 'content', message: error || 'Add the full resource body before publishing.' }] })
+      }
+      return { ...data, status }
+    }],
   },
   fields: [
     {
@@ -26,8 +42,9 @@ export const ResourcePages: CollectionConfig = {
     {
       name: 'urlPath',
       type: 'text',
-      required: true,
+      defaultValue: '',
       unique: true,
+      validate: (value: unknown) => resourcePathError(value) || true,
       admin: {
         description:
           'Path after /resources/ with no leading slash. Examples: "" (hub), "ai-job-description", "job-description-templates/accountant".',
@@ -71,9 +88,10 @@ export const ResourcePages: CollectionConfig = {
     {
       name: 'content',
       type: 'richText',
+      validate: (value: unknown) => resourceContentError(value) || true,
       admin: {
         description:
-          'Optional body copy. When empty, the site keeps using the built-in React template for this URL.',
+          'Full resource body. Publishing requires content; the website must not replace missing CMS content with a built-in template.',
       },
     },
     {
@@ -85,6 +103,7 @@ export const ResourcePages: CollectionConfig = {
       ],
       defaultValue: 'draft',
       required: true,
+      admin: { readOnly: true, description: 'Mirrors the native Payload draft/publish state.' },
     },
   ],
 }

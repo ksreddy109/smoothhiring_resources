@@ -5,12 +5,30 @@ import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 
-import { Users } from './collections/Users'
-import { Media } from './collections/Media'
-import { ResourcePages } from './collections/ResourcePages'
+import { Users } from './collections/Users.ts'
+import { Media } from './collections/Media.ts'
+import { ResourcePages } from './collections/ResourcePages.ts'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+const payloadSecret = process.env.PAYLOAD_SECRET
+if (!payloadSecret || payloadSecret.length < 32 || payloadSecret === 'fallback-secret-change-in-production') {
+  throw new Error('Set a private PAYLOAD_SECRET of at least 32 characters before starting the CMS.')
+}
+const origin = (value: string): string => {
+  const url = new URL(value)
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) || url.username || url.password || url.search || url.hash || (url.pathname !== '/' && url.pathname !== '')) {
+    throw new Error('CMS origins must be explicit HTTPS origins or local loopback origins.')
+  }
+  return url.origin
+}
+const serverURL = origin(process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3002')
+const allowedOrigins = [...new Set([
+  serverURL,
+  ...(process.env.RESOURCES_ALLOWED_ORIGINS || process.env.RESOURCES_URL || 'http://localhost:3000').split(',').filter(Boolean).map(value => origin(value.trim())),
+])]
 
 export default buildConfig({
   admin: {
@@ -24,7 +42,8 @@ export default buildConfig({
   },
   collections: [Users, Media, ResourcePages],
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET || 'fallback-secret-change-in-production',
+  serverURL,
+  secret: payloadSecret,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
@@ -50,12 +69,6 @@ export default buildConfig({
       },
     }),
   ],
-  cors: [
-    process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3002',
-    process.env.RESOURCES_URL || 'http://localhost:3000',
-  ],
-  csrf: [
-    process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3002',
-    process.env.RESOURCES_URL || 'http://localhost:3000',
-  ],
+  cors: allowedOrigins,
+  csrf: allowedOrigins,
 })
