@@ -1,4 +1,6 @@
 import { ValidationError, type Where, type CollectionConfig } from 'payload'
+import { restoreResourceAnchors } from '../lib/resource-anchors.ts'
+import { resourceLetterError } from '../lib/resource-letters.ts'
 import { resourceContentError, resourcePathError, hasResourceBody } from '../lib/resource-content.ts'
 
 export const ResourcePages: CollectionConfig = {
@@ -22,15 +24,23 @@ export const ResourcePages: CollectionConfig = {
   hooks: {
     beforeChange: [({ data, originalDoc }) => {
       const status = data._status ?? originalDoc?._status ?? 'draft'
-      const content = data.content === undefined ? originalDoc?.content : data.content
+      let content = data.content === undefined ? originalDoc?.content : data.content
+      try { content = restoreResourceAnchors(content, originalDoc?.content) } catch (error) { throw new ValidationError({ errors: [{ path: 'content', message: (error as Error).message }] }) }
       const error = resourceContentError(content)
+      const letterError = resourceLetterError(data.resourceDetails === undefined ? originalDoc?.resourceDetails : data.resourceDetails)
+      if (letterError) throw new ValidationError({ errors: [{ path: 'resourceDetails', message: letterError }] })
+      if ((data.sourceOnly ?? originalDoc?.sourceOnly) && status === 'published') throw new ValidationError({ errors: [{ path: 'sourceOnly', message: 'Source-only records cannot be published without an approved public route.' }] })
       if (error || (status === 'published' && !hasResourceBody(content))) {
         throw new ValidationError({ errors: [{ path: 'content', message: error || 'Add the full resource body before publishing.' }] })
       }
-      return { ...data, status }
+      return { ...data, ...(data.content === undefined ? {} : { content }), status }
     }],
   },
   fields: [
+    { name: 'sourceOnly', type: 'checkbox', defaultValue: false, admin: { description: 'Retain unrouted source content privately; publication is blocked.' } },
+    { name: 'templateConfig', type: 'json', admin: { hidden: true, readOnly: true, description: 'Unused early contract field. Canonical config is resourceDetails.templateConfig.' } },
+    { name: 'sourceImport', type: 'json', access: { read: ({ req }) => Boolean(req.user) }, admin: { readOnly: true, description: 'Preserved source evidence and variant dispositions; not public page copy.' } },
+    { name: 'resourceDetails', type: 'json', admin: { description: 'Resource categories, related links, source associations and document workflow data.' } },
     {
       name: 'title',
       type: 'text',
