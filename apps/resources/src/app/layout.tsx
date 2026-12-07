@@ -1,10 +1,5 @@
 import type { Metadata } from "next";
 import { Mulish } from "next/font/google";
-import Script from "next/script";
-import {
-  GTM_HEAD_SCRIPT,
-  GoogleTagManagerNoScript,
-} from "@/components/GoogleTagManager";
 import { MuiAppProviders } from "@/components/MuiAppProviders";
 import { SeoWebSiteJsonLd } from "@/components/SeoWebSiteJsonLd";
 import { getSiteUrl, sitePath } from "@/lib/site";
@@ -63,13 +58,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={mulish.variable}>
       <head>
-        <Script id="gtm-smoothhiring-resources" strategy="beforeInteractive">
-          {GTM_HEAD_SCRIPT}
-        </Script>
         <script dangerouslySetInnerHTML={{ __html: trailingSlashRedirectScript }} />
       </head>
       <body>
-        <GoogleTagManagerNoScript />
         <SeoWebSiteJsonLd />
         <MuiAppProviders>{children}</MuiAppProviders>
       </body>

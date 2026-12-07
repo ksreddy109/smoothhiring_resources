@@ -9,7 +9,7 @@ import {
   EXPLORE_SMOOTH_HIRING_DETAILS,
   HIRE_BEST_CANDIDATES,
   HIRE_BEST_CANDIDATES_DETAILS,
-  SHSignUpLink,
+  SHHiringUrl,
 } from "@/lib/resources-constants";
 import { ResourceCTA } from "@/components/resources/ResourceCTA";
 import { MarketingHero, MarketingPage } from "@/components/resources/layout";
@@ -24,10 +24,10 @@ import {
 } from "./ProgrammaticSeoPage.styled";
 
 const FEATURES = [
-  "Post to 100+ job boards from one place",
-  "AI-powered candidate ranking and screening",
-  "Structured interviews and assessment workflows",
-  "Pipeline management built for growing teams",
+  "Job posting and applicant tracking",
+  "Candidate reviews and screening",
+  "Interview and assessment options",
+  "Hiring pipeline management",
 ];
 
 type Props = {
@@ -52,8 +52,8 @@ export function ProgrammaticSeoPage({ page, h1, subheadline }: Props) {
         <ResourceHeroCtaButtons
           primaryVariant="green"
           primary={{
-            href: SHSignUpLink,
-            label: 'Start hiring free',
+            href: SHHiringUrl,
+            label: 'Explore hiring software',
             endIcon: <ArrowForwardIcon />,
           }}
           secondary={{
@@ -80,7 +80,7 @@ export function ProgrammaticSeoPage({ page, h1, subheadline }: Props) {
         <Grid item xs={12} md={5}>
           <ProgrammaticFeaturesPaper variant="outlined">
             <Typography variant="subtitle1" gutterBottom>
-              What you get with SmoothHiring
+              Explore hiring tools
             </Typography>
             <ProgrammaticFeaturesList component="ul">
               {FEATURES.map((text) => (
@@ -108,7 +108,7 @@ export function ProgrammaticSeoPage({ page, h1, subheadline }: Props) {
       <ResourceCTA
         title={`Ready to hire in ${focusLabel}?`}
         subtitle={EXPLORE_SMOOTH_HIRING}
-        buttonText="Try SmoothHiring free"
+        buttonText="Explore hiring software"
       />
     </MarketingPage>
   );

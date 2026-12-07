@@ -19,19 +19,19 @@ import { pathKey, resourcePath } from "./paths";
 export const RESOURCE_HUB_ITEMS = [
   {
     slug: "ai-job-description",
-    title: "Free AI Job Description Generator",
-    description: "Use SmoothHiring's free AI job description generator to create optimized, inclusive job descriptions in seconds. Attract qualified candidates — Free Trial.",
+    title: "AI Job Description Generator",
+    description: "Explore a tool for drafting job descriptions around the role you enter.",
     pageKey: "generator:ai-job-description",
   },
   {
     slug: "ai-interview-kit",
-    title: "Free AI Interview Kit Generator — Questions & Scorecards",
-    description: "Use SmoothHiring's free AI interview kit generator to build structured interview kits with role-specific questions and scorecards in seconds.",
+    title: "AI Interview Questions Generator",
+    description: "Draft interview questions and sample answers around the role you enter.",
     pageKey: "generator:ai-interview-kit",
   },
   {
     slug: "job-description-templates",
-    title: "Free Job Description Templates & Examples for Every Role",
+    title: "Free Job Description Templates & Examples",
     description:
       "Browse free job description templates and examples for 100+ roles. Copy, customize, and post hiring-ready job descriptions in minutes.",
     pageKey: "template-hub:job-description",
@@ -68,7 +68,7 @@ export const RESOURCE_HUB_ITEMS = [
     slug: "email-templates",
     title: "Free Recruiting & Hiring Email Templates",
     description:
-      "Free recruiting and hiring email templates for every stage — candidate outreach, interview invitations, follow-ups, offers, and rejections. Copy, customize, and send in seconds.",
+      "Recruiting and hiring email templates for candidate outreach, interviews, follow-ups, offers and rejections. Copy and customize the text for your team.",
     pageKey: "template-hub:email",
   },
 ] as const;
@@ -101,9 +101,9 @@ const HUB_PAGE: ResourcePageDefinition = {
   path: [],
   kind: "hub",
   pageKey: "hub",
-  title: "Free Hiring Resources, Templates & AI Tools",
+  title: "Hiring Resources, Templates & AI Tools",
   description:
-    "Free job description templates, interview kits, offer letters & AI generators. Practical hiring resources for recruiters — Free Trial, no credit card required.",
+    "Browse job descriptions, offer letters, workplace policies and recruiting emails. Explore tools for drafting job descriptions and interview questions.",
   params: {},
 };
 

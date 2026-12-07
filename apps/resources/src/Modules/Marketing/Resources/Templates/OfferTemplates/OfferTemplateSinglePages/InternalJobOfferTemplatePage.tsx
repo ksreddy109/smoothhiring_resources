@@ -192,7 +192,7 @@ const InternalJobOfferTemplatePage = () => {
         <Stack maxWidth={'md'} margin='auto' padding={3} paddingBottom={4}>
           <ResourceOtherSimilarResourcesSideContainer />
         </Stack>
-        <ResourceCTA title='No candidates yet? Post your job to 100+ boards!' />
+        <ResourceCTA title='Explore hiring tools for your team' />
       </ShContainer>
     </>
   );

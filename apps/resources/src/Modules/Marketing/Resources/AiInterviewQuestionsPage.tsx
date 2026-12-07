@@ -21,7 +21,7 @@ import {
   JOB_INTERVIEW_KIT_DESC_CARD_2,
   JOB_INTERVIEW_KIT_TITLE_CARD_2,
 } from './ResourcesConstants';
-import { SHSignUpLink } from 'shared/constants';
+import { SHHiringUrl } from '@/lib/resources-constants';
 import { MarketingFlushContainer, MarketingHero, MarketingPage } from '@/components/resources/layout';
 import { ResourceMarketingActionRow } from '@/components/resources/resource-buttons.styled';
 import { ResourceCTA } from './ResourceCTA';
@@ -135,13 +135,13 @@ export const AiInterviewQuestionsPage = () => {
             <ShPaper variant='outlined'>
               <ResourceMarketingActionRow>
                 <ShGreenBtn
-                  href={SHSignUpLink}
+                  component="a" href={SHHiringUrl}
                   size='medium'
                   startIcon={<BookmarkAddIcon />}
                   variant='contained'
                   disableElevation
                 >
-                  Post This Job to 100+ Boards Instantly!
+                  Explore hiring software
                 </ShGreenBtn>
                 <ShButton
                   color='primary'
@@ -205,14 +205,14 @@ export const AiInterviewQuestionsPage = () => {
             How to Build a Structured Interview Kit
           </Typography>
           <Typography variant='body1' color='text.secondary' paragraph>
-            Start by identifying the four or five core competencies the role actually requires — a mix of technical skills, behavioral traits, and role-specific knowledge. Write two to three questions for each competency, using behavioral and situational formats ("Tell me about a time…", "How would you handle…") that reveal real experience rather than rehearsed answers. Define what a strong, average, and weak answer looks like for each question, then capture those ratings on a shared scorecard. SmoothHiring's AI interview kit generator does all of this automatically — you get a structured interview kit, ready to use, in seconds.
+            Start by identifying the four or five core competencies the role actually requires — a mix of technical skills, behavioral traits, and role-specific knowledge. Write two to three questions for each competency, using behavioral and situational formats ("Tell me about a time…", "How would you handle…") that reveal real experience rather than rehearsed answers. Define what a strong, average, and weak answer looks like for each question, then capture those ratings on a shared scorecard. Use the question generator as a starting point, then add your team’s evaluation criteria and scorecard.
           </Typography>
 
           <Typography variant='h5' component='h2' gutterBottom fontWeight={600} marginTop={4}>
             Why Use an AI Interview Kit Generator
           </Typography>
           <Typography variant='body1' color='text.secondary' paragraph>
-            Building interview kits by hand is slow, and inconsistent kits lead to inconsistent hiring. An AI interview kit generator removes both problems. It produces role-specific questions instantly, keeps the structure consistent across every interviewer and every candidate, and includes a scorecard so feedback is objective and comparable. The result is faster interview prep, fairer evaluations, and better hiring decisions — without the manual work of writing questions from scratch for every role.
+            Enter a job title and industry to draft questions and sample answers. Review the questions against the role requirements, choose the ones you need and add them to your team’s interview plan.
           </Typography>
         </Box>
 
