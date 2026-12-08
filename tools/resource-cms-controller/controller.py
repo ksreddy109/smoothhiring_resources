@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Private host-only controller. Website build/deploy is W3's pinned publisher, never CMS content."""
-import argparse, hashlib, json, os, pathlib, subprocess, threading, time, urllib.request
+import argparse, hashlib, json, os, pathlib, subprocess, threading, time, urllib.request, urllib.error, re
 class Worker:
  def __init__(self, config_path):
   self.config=json.loads(pathlib.Path(config_path).read_text());self.c=self.config
@@ -18,7 +18,12 @@ class Worker:
   os.replace(temp,self.state)
  def api_call(self,action,data):
   request=urllib.request.Request(self.api+'/'+action,data=json.dumps(data).encode(),headers={'Authorization':'Bearer '+self.token,'Content-Type':'application/json'},method='POST')
-  with urllib.request.urlopen(request,timeout=20) as r:return json.load(r)
+  try:
+   with urllib.request.urlopen(request,timeout=20) as r:return json.load(r)
+  except urllib.error.HTTPError as error:
+   try:code=json.loads(error.read(4096)).get('error','')
+   except Exception:code=''
+   raise RuntimeError('CMS_'+code if isinstance(code,str) and re.fullmatch('[A-Z_]{1,80}',code) else 'CMS_HTTP_'+str(error.code)) from None
  def leased(self,action,**kw):return self.api_call(action,{**self.lease,**kw})
  def aws(self,*args,request=None):
   cmd=['aws',*args,'--region','us-east-1','--output','json']
@@ -94,7 +99,8 @@ class Worker:
    code='DELIVERY_UNKNOWN' if unknown else 'STALE_REVISION' if str(error)=='STALE_REVISION' else 'BUILD_FAILED'
    try:self.leased('fail',errorCode=code,summary='Controller '+code+'; inspect private persisted state and observed build before recovery.')
    except Exception:pass
-   self.save({'phase':'attention' if unknown else 'retry','revision':claim['revision'],'buildId':build_id,'errorCode':code})
+   reason=str(error) if re.fullmatch('[A-Z_]{1,90}|AWS_OPERATION_FAILED:[a-z-]+:[a-z-]+',str(error)) else type(error).__name__
+   self.save({'phase':'attention' if unknown else 'retry','revision':claim['revision'],'buildId':build_id,'errorCode':code,'failureReason':reason})
    return {'state':'attention' if unknown else 'retry','revision':claim['revision'],'errorCode':code}
   finally:self.stop.set();thread.join(timeout=2)
 if __name__=='__main__':
