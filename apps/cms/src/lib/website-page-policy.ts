@@ -1,3 +1,4 @@
+import { initialArticleReference } from './website-initial-admission.ts'
 import { isNativeDraftRequest } from './native-draft.ts'
 import { ValidationError, type CollectionBeforeValidateHook } from 'payload'
 import { isCmsAdmin } from './cms-access.ts'
@@ -36,7 +37,7 @@ export function validateWebsiteEditorial(value:any,path='content'){
  }
 }
 export const prepareWebsitePage:CollectionBeforeValidateHook=async({data,operation,req})=>{
- if(operation!=='create'||isCmsAdmin({req}))return data
+ if(operation!=='create'||isCmsAdmin({req})&&!data?.templateSource)return data
  if(process.env.WEBSITE_PAGE_PUBLICATION_SCOPE!=='pages'||process.env.WEBSITE_PAGE_IMPORT_COMPLETE!=='1')throw invalid('templateSource','Page templates are being prepared for this website.')
  const id=typeof data?.templateSource==='object'?data.templateSource?.id:data?.templateSource
  if(!id)throw invalid('templateSource','Choose an existing page template.')
@@ -65,7 +66,7 @@ export function validateWebsitePage(data:any,originalDoc:any,req:any){
  if((data.templateKey??originalDoc?.templateKey)==='blog-archive.v1'){const rows=data.contentSections??originalDoc?.contentSections;if(path!=='/blog'||slug!=='blog'||rows?.length!==1||rows[0].key!=='article-list')throw invalid('contentSections','Use the Blog listing introduction for this page.')}
  if(!isCmsAdmin({req})&&originalDoc&&data.contentSections)keepRows(data.contentSections,originalDoc.contentSections||[],'contentSections')
  if(!isCmsAdmin({req})&&originalDoc&&data.templatePath!==undefined&&data.templatePath!==originalDoc.templatePath)throw invalid('templatePath','Keep the original page template.')
- if(data.article?.content!==undefined)data.article.content=restoreWebsiteContent(data.article.content,originalDoc?.article?.content,path+':article');if(!isCmsAdmin({req})&&originalDoc?.article?.sourceDocumentId&&data.article){if(data.article.sourceDocumentId&&data.article.sourceDocumentId!==originalDoc.article.sourceDocumentId)throw invalid('article.sourceDocumentId','Keep the existing article identity.');data.article.sourceDocumentId=originalDoc.article.sourceDocumentId}
+ if(data.article?.content!==undefined)data.article.content=restoreWebsiteContent(data.article.content,initialArticleReference(req,originalDoc?.id)?.content??originalDoc?.article?.content,path+':article');if(!isCmsAdmin({req})&&originalDoc?.article?.sourceDocumentId&&data.article){if(data.article.sourceDocumentId&&data.article.sourceDocumentId!==originalDoc.article.sourceDocumentId)throw invalid('article.sourceDocumentId','Keep the existing article identity.');data.article.sourceDocumentId=originalDoc.article.sourceDocumentId}
  if(data.contentSections){const prepareRows=(rows:any[])=>rows.forEach(row=>{for(const field of ['body','answer'])if(row[field])row[field]=prepareWebsiteContent(row[field]);for(const child of ['items','questions'])if(row[child])prepareRows(row[child])});prepareRows(data.contentSections)}
  if(family==='article'&&status==='published'&&!draft){
   const article={...originalDoc?.article,...data.article},meta={...originalDoc?.meta,...data.meta}
