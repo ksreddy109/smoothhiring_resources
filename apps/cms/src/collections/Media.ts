@@ -16,5 +16,5 @@ export const Media: CollectionConfig = {
       type: 'text',
     },
   ],
-  upload: true,
+  upload: { staticDir: process.env.CMS_MEDIA_DIR || 'media', mimeTypes: ['image/*', 'application/pdf'], },
 }

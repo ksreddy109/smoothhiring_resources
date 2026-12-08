@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Private host-only controller. Website build/deploy is W3's pinned publisher, never CMS content."""
+import argparse, hashlib, json, os, pathlib, subprocess, threading, time, urllib.request
+class Worker:
+ def __init__(self, config_path):
+  self.config=json.loads(pathlib.Path(config_path).read_text());self.c=self.config
+  assert self.c['projectName']=='smoothhiring-web-staging'
+  assert self.c['serviceRoleOverride']=='arn:aws:iam::507071832009:role/smoothhiring-resource-build-staging'
+  assert self.c['sourceTypeOverride']=='S3' and self.c['buildspecOverride']=='buildspec.resources.yml'
+  assert self.c['sourceLocationOverride'].startswith('smoothhiring-codepipeline-artifacts-507071832009/resource-publications/source/')
+  assert len(self.c['sourceCommit'])==40 and len(self.c['sourcePackageSha256'])==64 and self.c['sourceVersion']
+  self.token=os.environ['RESOURCE_PUBLICATION_WORKER_TOKEN'];self.api='http://127.0.0.1:3002/api/resource-publications'
+  self.state=pathlib.Path('/opt/resource-cms/state/controller-state.json');self.stop=threading.Event();self.lost=threading.Event();self.proc=None;self.lease={}
+ def save(self,value):
+  temp=self.state.with_suffix('.tmp');fd=os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
+  with os.fdopen(fd,'w') as f:json.dump(value,f);f.flush();os.fsync(f.fileno())
+  os.replace(temp,self.state)
+ def api_call(self,action,data):
+  request=urllib.request.Request(self.api+'/'+action,data=json.dumps(data).encode(),headers={'Authorization':'Bearer '+self.token,'Content-Type':'application/json'},method='POST')
+  with urllib.request.urlopen(request,timeout=20) as r:return json.load(r)
+ def leased(self,action,**kw):return self.api_call(action,{**self.lease,**kw})
+ def aws(self,*args,request=None):
+  cmd=['aws',*args,'--region','us-east-1','--output','json']
+  if request is not None:
+   # No secret is present in build intent. stdin prevents command-line expansion.
+   cmd+=['--cli-input-json',json.dumps(request)]
+  r=subprocess.run(cmd,capture_output=True,text=True,timeout=90)
+  if r.returncode:raise RuntimeError('AWS_OPERATION_FAILED:'+args[0]+':'+args[1])
+  return json.loads(r.stdout)
+ def renew(self):
+  while not self.stop.wait(30):
+   try:self.leased('renew',leaseSeconds=180)
+   except Exception:
+    self.lost.set()
+    if self.proc is not None:self.proc.terminate()
+    return
+ def check(self):
+  if self.lost.is_set():raise RuntimeError('LEASE_LOST')
+  if self.leased('check')['state']!='current':raise RuntimeError('STALE_REVISION')
+ def run(self):
+  claim=self.api_call('claim',{'workerId':'resource-cms-staging-controller','leaseSeconds':180})
+  if claim['state']!='claimed':return {'state':claim['state']}
+  self.lease={k:claim[k] for k in ['revision','leaseToken']};self.save({'phase':'claimed',**self.lease})
+  thread=threading.Thread(target=self.renew,daemon=True);thread.start();phase='claimed';build_id=claim.get('resumeBuildId')
+  try:
+   self.check()
+   token=hashlib.sha256((str(claim['revision'])+self.c['sourceVersion']+self.c['sourcePackageSha256']).encode()).hexdigest()
+   intent={'sourceArtifact':self.c['sourceLocationOverride'],'sourceVersion':self.c['sourceVersion'],'sourceCommit':self.c['sourceCommit'],'sourcePackageSha256':self.c['sourcePackageSha256'],'idempotencyToken':token}
+   if build_id and any(claim.get('buildIntent',{}).get(k)!=v for k,v in intent.items()):raise RuntimeError('DELIVERY_UNKNOWN')
+   if not build_id:
+    self.leased('record-build-intent',**intent);phase='start_unknown';self.save({'phase':phase,**self.lease,'intent':intent})
+    environment=[{'name':k,'value':str(v),'type':'PLAINTEXT'} for k,v in self.c['buildEnvironment'].items() if k!='RESOURCE_PUBLICATION_JOB_ID']
+    environment.append({'name':'RESOURCE_PUBLICATION_JOB_ID','value':str(claim['revision']),'type':'PLAINTEXT'})
+    environment.extend([{'name':'WEBSITE_RELEASE_TOKEN','value':'','type':'PLAINTEXT'},{'name':'WEBSITE_RELEASE_URL','value':'','type':'PLAINTEXT'}])
+    request={k:self.c[k] for k in ['projectName','sourceTypeOverride','sourceLocationOverride','sourceVersion','buildspecOverride','serviceRoleOverride','artifactsOverride','cacheOverride']}
+    request.update(idempotencyToken=token,environmentVariablesOverride=environment,timeoutInMinutesOverride=30,queuedTimeoutInMinutesOverride=10)
+    build_id=self.aws('codebuild','start-build',request=request)['build']['id']
+    self.save({'phase':'build_observed',**self.lease,'buildId':build_id,'intent':intent})
+    self.leased('record-build',buildId=build_id)
+   phase='building';self.save({'phase':phase,**self.lease,'buildId':build_id})
+   deadline=time.monotonic()+2400
+   while time.monotonic()<deadline:
+    self.check()
+    try:builds=self.aws('codebuild','batch-get-builds','--ids',build_id)['builds']
+    except Exception:raise RuntimeError('BUILD_OBSERVATION_UNKNOWN')
+    if len(builds)!=1:raise RuntimeError('BUILD_OBSERVATION_UNKNOWN')
+    state=builds[0]['buildStatus']
+    if state=='SUCCEEDED':break
+    if state!='IN_PROGRESS':raise RuntimeError('BUILD_FAILED')
+    self.stop.wait(10)
+   else:raise RuntimeError('BUILD_OBSERVATION_UNKNOWN')
+   self.check()
+   if os.environ.get('RESOURCE_PUBLICATION_RELEASE_ENABLE')!='1':
+    self.save({'phase':'built_for_review',**self.lease,'buildId':build_id})
+    return {'state':'built_for_review','revision':claim['revision'],'buildId':build_id}
+   self.leased('begin-release',buildId=build_id);phase='releasing';self.save({'phase':phase,**self.lease,'buildId':build_id})
+   withdrawn=sorted(set(path.lstrip('/')+'index.html' for item in claim['resources'] for path in item['withdrawnPaths']))
+   if any(not k.startswith('resources/') or '..' in k.split('/') for k in withdrawn):raise RuntimeError('INVALID_WITHDRAW_PATH')
+   env={**os.environ,'RESOURCE_CODEBUILD_ID':build_id,'RESOURCE_PUBLICATION_JOB_ID':str(claim['revision']),'RESOURCE_SOURCE_COMMIT':self.c['sourceCommit'],'RESOURCE_SOURCE_OBJECT_VERSION':self.c['sourceVersion'],'RESOURCE_SOURCE_PACKAGE_SHA256':self.c['sourcePackageSha256'],'RESOURCE_CMS_API_URL':'http://127.0.0.1:3002/api','RESOURCE_WORKER_API_URL':self.api,'RESOURCE_PUBLICATION_LEASE_TOKEN':self.lease['leaseToken'],'RESOURCE_WITHDRAW_KEYS':json.dumps(withdrawn)}
+   # Entrypoint is fixed deployed code, not any field in resource content or the claimed event.
+   self.proc=subprocess.Popen(['node','/opt/resource-cms/publisher/tools/resource-publisher/deploy.mjs'],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+   output,error=self.proc.communicate(timeout=1800)
+   if self.proc.returncode or self.lost.is_set():raise RuntimeError('DELIVERY_UNKNOWN')
+   receipt=json.loads(output.strip().splitlines()[-1])
+   if receipt.get('status')!='published' or receipt.get('buildId')!=build_id or receipt.get('sourceCommit')!=self.c['sourceCommit'] or not isinstance(receipt.get('manifestSha256'),str) or len(receipt['manifestSha256'])!=64:raise RuntimeError('DELIVERY_UNKNOWN')
+   self.save({'phase':'release_observed',**self.lease,'buildId':build_id,'receipt':receipt})
+   bounded={'buildId':build_id,'sourceCommit':self.c['sourceCommit'],'manifestSha256':receipt['manifestSha256'],'artifactPrefix':receipt.get('artifactPrefix','')}
+   self.leased('complete',receipt=bounded);self.save({'phase':'complete','revision':claim['revision'],'buildId':build_id,'receipt':bounded});return {'state':'completed','revision':claim['revision'],'buildId':build_id}
+  except Exception as error:
+   unknown=phase in ['start_unknown','releasing'] or str(error) in ['DELIVERY_UNKNOWN','BUILD_OBSERVATION_UNKNOWN']
+   code='DELIVERY_UNKNOWN' if unknown else 'STALE_REVISION' if str(error)=='STALE_REVISION' else 'BUILD_FAILED'
+   try:self.leased('fail',errorCode=code,summary='Controller '+code+'; inspect private persisted state and observed build before recovery.')
+   except Exception:pass
+   self.save({'phase':'attention' if unknown else 'retry','revision':claim['revision'],'buildId':build_id,'errorCode':code})
+   return {'state':'attention' if unknown else 'retry','revision':claim['revision'],'errorCode':code}
+  finally:self.stop.set();thread.join(timeout=2)
+if __name__=='__main__':
+ parser=argparse.ArgumentParser();parser.add_argument('--config',default='/opt/resource-cms/shared/source-config.json');parser.add_argument('--once',action='store_true');args=parser.parse_args()
+ if os.environ.get('RESOURCE_PUBLICATION_ENABLE')!='1':raise SystemExit('Publication controller is disabled until controlled acceptance.')
+ while True:
+  result=Worker(args.config).run();print(json.dumps(result),flush=True)
+  if args.once:break
+  time.sleep(15)

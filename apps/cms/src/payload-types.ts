@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     media: Media;
     'resource-pages': ResourcePage;
+    'resource-publications': ResourcePublication;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -80,6 +81,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'resource-pages': ResourcePagesSelect<false> | ResourcePagesSelect<true>;
+    'resource-publications': ResourcePublicationsSelect<false> | ResourcePublicationsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -166,7 +168,7 @@ export interface Media {
   focalY?: number | null;
 }
 /**
- * SEO and copy for resources.smoothhiring.com. urlPath matches the path after /resources/ (empty for the hub).
+ * Edit resource copy and content. Publish changes to queue an update to the website.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "resource-pages".
@@ -202,19 +204,7 @@ export interface ResourcePage {
     | boolean
     | null;
   /**
-   * Resource categories, related links, source associations and document workflow data.
-   */
-  resourceDetails?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * Internal label and default browser title when SEO title is empty.
+   * Resource title and default browser title when SEO title is empty.
    */
   title: string;
   /**
@@ -227,7 +217,7 @@ export interface ResourcePage {
    */
   description?: string | null;
   /**
-   * Primary on-page heading (overrides auto-generated title when set).
+   * Heading for supported resource pages. Letter templates use the resource Title as their heading.
    */
   h1?: string | null;
   /**
@@ -253,6 +243,18 @@ export interface ResourcePage {
     [k: string]: unknown;
   } | null;
   /**
+   * Categories, related links and document configuration. Preserve existing field names when editing.
+   */
+  resourceDetails?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
    * Mirrors the native Payload draft/publish state.
    */
   status: 'draft' | 'published';
@@ -267,6 +269,54 @@ export interface ResourcePage {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Durable website publication status. Pending is not yet live. Attention requires release/build reconciliation before retry.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resource-publications".
+ */
+export interface ResourcePublication {
+  id: number;
+  kind: 'job' | 'queue';
+  eventKey: string;
+  state: 'idle' | 'pending' | 'building' | 'releasing' | 'completed' | 'retry' | 'attention' | 'failed';
+  resourceId?: string | null;
+  operation?: ('publish' | 'unpublish' | 'delete') | null;
+  resourceRevision?: string | null;
+  publishedPath?: string | null;
+  previousPublishedPath?: string | null;
+  availableAt?: string | null;
+  attempts?: number | null;
+  leaseHash?: string | null;
+  leaseOwner?: string | null;
+  leaseExpiresAt?: string | null;
+  claimedRevision?: number | null;
+  completedRevision?: number | null;
+  buildId?: string | null;
+  buildIntent?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  releaseKey?: string | null;
+  receipt?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  errorCode?: string | null;
+  errorSummary?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -303,6 +353,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'resource-pages';
         value: number | ResourcePage;
+      } | null)
+    | ({
+        relationTo: 'resource-publications';
+        value: number | ResourcePublication;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -396,7 +450,6 @@ export interface ResourcePagesSelect<T extends boolean = true> {
   sourceOnly?: T;
   templateConfig?: T;
   sourceImport?: T;
-  resourceDetails?: T;
   title?: T;
   urlPath?: T;
   pageType?: T;
@@ -404,6 +457,7 @@ export interface ResourcePagesSelect<T extends boolean = true> {
   h1?: T;
   subheadline?: T;
   content?: T;
+  resourceDetails?: T;
   status?: T;
   meta?:
     | T
@@ -415,6 +469,35 @@ export interface ResourcePagesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resource-publications_select".
+ */
+export interface ResourcePublicationsSelect<T extends boolean = true> {
+  kind?: T;
+  eventKey?: T;
+  state?: T;
+  resourceId?: T;
+  operation?: T;
+  resourceRevision?: T;
+  publishedPath?: T;
+  previousPublishedPath?: T;
+  availableAt?: T;
+  attempts?: T;
+  leaseHash?: T;
+  leaseOwner?: T;
+  leaseExpiresAt?: T;
+  claimedRevision?: T;
+  completedRevision?: T;
+  buildId?: T;
+  buildIntent?: T;
+  releaseKey?: T;
+  receipt?: T;
+  errorCode?: T;
+  errorSummary?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

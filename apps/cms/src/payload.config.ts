@@ -2,11 +2,13 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import path from 'path'
+import { readFileSync } from 'fs'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 
 import { Users } from './collections/Users.ts'
 import { Media } from './collections/Media.ts'
+import { ResourcePublications } from './collections/ResourcePublications.ts'
 import { ResourcePages } from './collections/ResourcePages.ts'
 
 const filename = fileURLToPath(import.meta.url)
@@ -24,6 +26,9 @@ const origin = (value: string): string => {
   }
   return url.origin
 }
+const remoteDatabase = !['localhost', '127.0.0.1', '[::1]'].includes(new URL(process.env.DATABASE_URI || 'postgresql://localhost').hostname)
+const databaseCA = process.env.DATABASE_SSL_CA_FILE
+if (remoteDatabase && !databaseCA) throw new Error('Remote CMS databases require a verified TLS CA file.')
 const serverURL = origin(process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3002')
 const allowedOrigins = [...new Set([
   serverURL,
@@ -40,7 +45,7 @@ export default buildConfig({
       titleSuffix: '— SmoothHiring Resources CMS',
     },
   },
-  collections: [Users, Media, ResourcePages],
+  collections: [Users, Media, ResourcePages, ResourcePublications],
   editor: lexicalEditor(),
   serverURL,
   secret: payloadSecret,
@@ -48,8 +53,10 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: postgresAdapter({
+    push: process.env.NODE_ENV !== 'production' && !remoteDatabase,
     pool: {
       connectionString: process.env.DATABASE_URI || '',
+      ...(databaseCA ? { ssl: { ca: readFileSync(databaseCA, 'utf8'), rejectUnauthorized: true } } : {}),
     },
   }),
   plugins: [
