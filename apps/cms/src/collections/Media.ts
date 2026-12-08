@@ -1,9 +1,13 @@
 import type { CollectionConfig } from 'payload'
+import { isCmsAdmin, isCmsEditor } from '../lib/cms-access.ts'
 
 export const Media: CollectionConfig = {
   slug: 'media',
   access: {
     read: () => true,
+    create: isCmsEditor,
+    update: isCmsEditor,
+    delete: isCmsAdmin,
   },
   fields: [
     {

@@ -1,3 +1,4 @@
+import { adminField, isCmsAdmin, isCmsEditor } from '../lib/cms-access.ts'
 import { queueResourcePublication, queueResourceWithdrawal } from '../lib/publication-hooks.ts'
 import { ValidationError, type Where, type CollectionConfig } from 'payload'
 import { restoreResourceAnchors } from '../lib/resource-anchors.ts'
@@ -7,11 +8,11 @@ import { resourceContentError, resourcePathError, hasResourceBody } from '../lib
 export const ResourcePages: CollectionConfig = {
   slug: 'resource-pages',
   access: {
-    read: ({ req }): true | Where => req.user ? true : { and: [{ _status: { equals: 'published' } }, { status: { equals: 'published' } }] },
-    create: ({ req }) => Boolean(req.user),
-    update: ({ req }) => Boolean(req.user),
-    delete: ({ req }) => Boolean(req.user),
-    readVersions: ({ req }) => Boolean(req.user),
+    read: ({ req }): true | Where => isCmsEditor({ req }) ? true : { and: [{ _status: { equals: 'published' } }, { status: { equals: 'published' } }] },
+    create: isCmsEditor,
+    update: isCmsEditor,
+    delete: isCmsAdmin,
+    readVersions: isCmsEditor,
   },
   admin: {
     useAsTitle: 'title',
@@ -40,9 +41,9 @@ export const ResourcePages: CollectionConfig = {
     }],
   },
   fields: [
-    { name: 'sourceOnly', type: 'checkbox', defaultValue: false, admin: { position: 'sidebar', description: 'Retain unrouted source content privately; publication is blocked.' } },
-    { name: 'templateConfig', type: 'json', admin: { hidden: true, readOnly: true, description: 'Unused early contract field. Canonical config is resourceDetails.templateConfig.' } },
-    { name: 'sourceImport', type: 'json', access: { read: ({ req }) => Boolean(req.user) }, admin: { hidden: true, readOnly: true, description: 'Preserved source evidence and variant dispositions; not public page copy.' } },
+    { name: 'sourceOnly', access: { create: adminField, update: adminField }, type: 'checkbox', defaultValue: false, admin: { position: 'sidebar', description: 'Retain unrouted source content privately; publication is blocked.' } },
+    { name: 'templateConfig', access: { create: adminField, update: adminField }, type: 'json', admin: { hidden: true, readOnly: true, description: 'Unused early contract field. Canonical config is resourceDetails.templateConfig.' } },
+    { name: 'sourceImport', type: 'json', access: { read: adminField, create: adminField, update: adminField }, admin: { hidden: true, readOnly: true, description: 'Preserved source evidence and variant dispositions; not public page copy.' } },
     {
       name: 'title',
       type: 'text',
@@ -53,6 +54,7 @@ export const ResourcePages: CollectionConfig = {
     },
     {
       name: 'urlPath',
+      access: { update: adminField },
       type: 'text',
       defaultValue: '',
       unique: true,

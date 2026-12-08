@@ -1,3 +1,4 @@
+import { isCmsAdmin } from './cms-access.ts'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { Endpoint, PayloadRequest } from 'payload'
 
@@ -123,6 +124,7 @@ export const publicationEndpoints: Endpoint[] = Object.keys(actions).map(action 
 /** Native authenticated operator recovery; never a worker-token self-clear of unknown outcomes. */
 export const retryPublicationEndpoint: Endpoint = { path: '/retry', method: 'post', handler: async req => {
   if (!req.user) return Response.json({ error: 'UNAUTHORIZED' }, { status: 401 })
+  if (!isCmsAdmin({ req })) return Response.json({ error: 'FORBIDDEN' }, { status: 403 })
   let data: any
   try {
     if (!req.text) throw Error()

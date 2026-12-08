@@ -1,9 +1,10 @@
 import type { CollectionConfig } from 'payload'
+import { infrastructureHidden, isCmsAdmin } from '../lib/cms-access.ts'
 import { publicationEndpoints, retryPublicationEndpoint } from '../lib/publication-api.ts'
 export const ResourcePublications: CollectionConfig = {
   slug: 'resource-publications',
-  access: { read: ({ req }) => Boolean(req.user), create: () => false, update: () => false, delete: () => false },
-  admin: { useAsTitle: 'eventKey', defaultColumns: ['id', 'kind', 'state', 'operation', 'publishedPath', 'attempts', 'errorCode', 'updatedAt'], description: 'Durable website publication status. Pending is not yet live. Attention requires release/build reconciliation before retry.' },
+  access: { read: isCmsAdmin, create: () => false, update: () => false, delete: () => false },
+  admin: { hidden: infrastructureHidden, useAsTitle: 'eventKey', defaultColumns: ['id', 'kind', 'state', 'operation', 'publishedPath', 'attempts', 'errorCode', 'updatedAt'], description: 'Durable website publication status. Pending is not yet live. Attention requires release/build reconciliation before retry.' },
   endpoints: [...publicationEndpoints, retryPublicationEndpoint],
   fields: [
     { name: 'kind', type: 'select', required: true, options: ['job', 'queue'] },
