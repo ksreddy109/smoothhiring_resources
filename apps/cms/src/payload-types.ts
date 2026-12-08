@@ -1060,7 +1060,7 @@ export interface WebsitePage {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Home page publication status for the staging website.
+ * Website publication status for the staging website.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "website-page-publications".
