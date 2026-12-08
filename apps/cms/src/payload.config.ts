@@ -6,6 +6,8 @@ import { readFileSync } from 'fs'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 
+import { WebsitePages } from './collections/WebsitePages.ts'
+import { WebsitePagePublications } from './collections/WebsitePagePublications.ts'
 import { Users } from './collections/Users.ts'
 import { Media } from './collections/Media.ts'
 import { ResourcePublications } from './collections/ResourcePublications.ts'
@@ -45,7 +47,7 @@ export default buildConfig({
       titleSuffix: '— SmoothHiring Resources CMS',
     },
   },
-  collections: [Users, Media, ResourcePages, ResourcePublications],
+  collections: [Users, Media, ResourcePages, ResourcePublications, WebsitePages, WebsitePagePublications],
   editor: lexicalEditor(),
   serverURL,
   secret: payloadSecret,

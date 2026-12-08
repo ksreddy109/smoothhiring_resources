@@ -1,5 +1,14 @@
 # Staging resource CMS controller
 
+## December 8 current staging disposition
+
+The human explicitly approved staging security group sg-019e4114cfa562117 outbound TCP443 to 0.0.0.0/0; rule sgr-0611984b5c2a0bc5d is applied. Root UID firewall and exact-host proxy remain enforced. Kivo's OpenAI/Secrets Manager destinations are allowed; the human separately declined CodeDeploy destinations, which remain blocked. Earlier network-pending paragraphs below are historical evidence, superseded by this disposition.
+
+Sri is an existing staging content editor, not an administrator. The same hosted CMS now supports a first Home editor slice at `/admin/collections/website-pages/1`, authenticated private Preview at `/cms-preview/home`, and separate `website-page-publications` outbox. Resources keep their original queue/publisher. Home controller config is `/opt/resource-cms/shared/home-source-config.json`, state `controller-home-state.json`, and publisher `/opt/resource-cms/publisher-home`. It requires Home-only claim scope, pins the artifact-only CodeBuild role and immutable source, and rejects a non-Home release receipt. A controlled `run-controller.py --config /opt/resource-cms/shared/home-source-config.json --once` builds for review; `--release` is a separately serialized release step. No unattended daemon is enabled. Whole-site generic fields/imports are still in progress; this slice is not a complete normal website CMS.
+
+Preview runs W3's actual Astro renderer as `website-cms-preview.service` on loopback3005, without DB/AWS/model credentials. It authenticates the native CMS cookie through the CMS API; anonymous HTML returns401 and all draft HTML is private/no-store/noindex. Native Preview is gated by `WEBSITE_HOME_PREVIEW_ENABLED=1`. Ordinary content edits preserve immutable card keys from trusted native published row IDs, never edited titles. The native version serializer must persist protected keys/source lineage; collection hooks replace trusted metadata and reject forged identities rather than field-update access silently dropping them.
+
+
 This controller runs only on the existing resource CMS staging host. It reuses W3's immutable resource-only CodeBuild source and publisher service; it does not contain a website publisher or accept commands from CMS content.
 
 - Native CMS: `https://resources-cms-staging.smoothhiring.com/admin`; administrator `sam@smoothhiring.com`, no invitation email.

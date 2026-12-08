@@ -71,6 +71,8 @@ export interface Config {
     media: Media;
     'resource-pages': ResourcePage;
     'resource-publications': ResourcePublication;
+    'website-pages': WebsitePage;
+    'website-page-publications': WebsitePagePublication;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -82,6 +84,8 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     'resource-pages': ResourcePagesSelect<false> | ResourcePagesSelect<true>;
     'resource-publications': ResourcePublicationsSelect<false> | ResourcePublicationsSelect<true>;
+    'website-pages': WebsitePagesSelect<false> | WebsitePagesSelect<true>;
+    'website-page-publications': WebsitePagePublicationsSelect<false> | WebsitePagePublicationsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -323,6 +327,525 @@ export interface ResourcePublication {
   createdAt: string;
 }
 /**
+ * Edit Home headings, paragraphs, buttons and search details. Save a draft to review changes before publishing.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-pages".
+ */
+export interface WebsitePage {
+  id: number;
+  contractVersion: string;
+  slug: 'home';
+  path: string;
+  /**
+   * Page name in the editor.
+   */
+  title: string;
+  hero?: {
+    eyebrow?: string | null;
+    mobileEyebrow?: string | null;
+    title?: string | null;
+    description?: string | null;
+    reach?: string | null;
+    actions?:
+      | {
+          label: string;
+          href: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  logosHeading?: string | null;
+  sections?: {
+    choice?: {
+      title?: string | null;
+      intro?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      body?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      items?:
+        | {
+            key: string;
+            title?: string | null;
+            body?:
+              | {
+                  text: string;
+                  inlineLinks?:
+                    | {
+                        label: string;
+                        href: string;
+                        id?: string | null;
+                      }[]
+                    | null;
+                  id?: string | null;
+                }[]
+              | null;
+            links?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      links?:
+        | {
+            label: string;
+            href: string;
+            id?: string | null;
+          }[]
+        | null;
+    };
+    hiring?: {
+      title?: string | null;
+      intro?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      body?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      items?:
+        | {
+            key: string;
+            title?: string | null;
+            body?:
+              | {
+                  text: string;
+                  inlineLinks?:
+                    | {
+                        label: string;
+                        href: string;
+                        id?: string | null;
+                      }[]
+                    | null;
+                  id?: string | null;
+                }[]
+              | null;
+            links?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      links?:
+        | {
+            label: string;
+            href: string;
+            id?: string | null;
+          }[]
+        | null;
+    };
+    hr?: {
+      title?: string | null;
+      intro?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      body?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      items?:
+        | {
+            key: string;
+            title?: string | null;
+            body?:
+              | {
+                  text: string;
+                  inlineLinks?:
+                    | {
+                        label: string;
+                        href: string;
+                        id?: string | null;
+                      }[]
+                    | null;
+                  id?: string | null;
+                }[]
+              | null;
+            links?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      links?:
+        | {
+            label: string;
+            href: string;
+            id?: string | null;
+          }[]
+        | null;
+    };
+    proof?: {
+      title?: string | null;
+      intro?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      body?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      items?:
+        | {
+            key: string;
+            title?: string | null;
+            body?:
+              | {
+                  text: string;
+                  inlineLinks?:
+                    | {
+                        label: string;
+                        href: string;
+                        id?: string | null;
+                      }[]
+                    | null;
+                  id?: string | null;
+                }[]
+              | null;
+            links?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      links?:
+        | {
+            label: string;
+            href: string;
+            id?: string | null;
+          }[]
+        | null;
+    };
+    setup?: {
+      title?: string | null;
+      intro?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      body?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      items?:
+        | {
+            key: string;
+            title?: string | null;
+            body?:
+              | {
+                  text: string;
+                  inlineLinks?:
+                    | {
+                        label: string;
+                        href: string;
+                        id?: string | null;
+                      }[]
+                    | null;
+                  id?: string | null;
+                }[]
+              | null;
+            links?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      links?:
+        | {
+            label: string;
+            href: string;
+            id?: string | null;
+          }[]
+        | null;
+    };
+    faq?: {
+      title?: string | null;
+      intro?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      questions?:
+        | {
+            question: string;
+            answer: string;
+            id?: string | null;
+          }[]
+        | null;
+      links?:
+        | {
+            label: string;
+            href: string;
+            id?: string | null;
+          }[]
+        | null;
+    };
+    final?: {
+      title?: string | null;
+      intro?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      body?:
+        | {
+            text: string;
+            inlineLinks?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      items?:
+        | {
+            key: string;
+            title?: string | null;
+            body?:
+              | {
+                  text: string;
+                  inlineLinks?:
+                    | {
+                        label: string;
+                        href: string;
+                        id?: string | null;
+                      }[]
+                    | null;
+                  id?: string | null;
+                }[]
+              | null;
+            links?:
+              | {
+                  label: string;
+                  href: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      links?:
+        | {
+            label: string;
+            href: string;
+            id?: string | null;
+          }[]
+        | null;
+    };
+  };
+  tour?: {
+    eyebrow?: string | null;
+    title?: string | null;
+    description?: string | null;
+    buttonLabel?: string | null;
+    buttonHref?: string | null;
+    demoLabel?: string | null;
+  };
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    socialTitle?: string | null;
+    socialDescription?: string | null;
+    socialImageUrl?: string | null;
+    socialImageAlt?: string | null;
+  };
+  contentRevision?: string | null;
+  publicationStatus?: string | null;
+  sourceImport?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Home page publication status for the staging website.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-page-publications".
+ */
+export interface WebsitePagePublication {
+  id: number;
+  kind: 'job' | 'queue';
+  eventKey: string;
+  state: 'idle' | 'pending' | 'building' | 'releasing' | 'completed' | 'retry' | 'attention' | 'failed';
+  resourceId?: string | null;
+  operation?: ('publish' | 'unpublish' | 'delete') | null;
+  resourceRevision?: string | null;
+  publishedPath?: string | null;
+  previousPublishedPath?: string | null;
+  availableAt?: string | null;
+  attempts?: number | null;
+  leaseHash?: string | null;
+  leaseOwner?: string | null;
+  leaseExpiresAt?: string | null;
+  claimedRevision?: number | null;
+  completedRevision?: number | null;
+  buildId?: string | null;
+  buildIntent?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  releaseKey?: string | null;
+  receipt?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  errorCode?: string | null;
+  errorSummary?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -361,6 +884,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'resource-publications';
         value: number | ResourcePublication;
+      } | null)
+    | ({
+        relationTo: 'website-pages';
+        value: number | WebsitePage;
+      } | null)
+    | ({
+        relationTo: 'website-page-publications';
+        value: number | WebsitePagePublication;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -480,6 +1011,514 @@ export interface ResourcePagesSelect<T extends boolean = true> {
  * via the `definition` "resource-publications_select".
  */
 export interface ResourcePublicationsSelect<T extends boolean = true> {
+  kind?: T;
+  eventKey?: T;
+  state?: T;
+  resourceId?: T;
+  operation?: T;
+  resourceRevision?: T;
+  publishedPath?: T;
+  previousPublishedPath?: T;
+  availableAt?: T;
+  attempts?: T;
+  leaseHash?: T;
+  leaseOwner?: T;
+  leaseExpiresAt?: T;
+  claimedRevision?: T;
+  completedRevision?: T;
+  buildId?: T;
+  buildIntent?: T;
+  releaseKey?: T;
+  receipt?: T;
+  errorCode?: T;
+  errorSummary?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-pages_select".
+ */
+export interface WebsitePagesSelect<T extends boolean = true> {
+  contractVersion?: T;
+  slug?: T;
+  path?: T;
+  title?: T;
+  hero?:
+    | T
+    | {
+        eyebrow?: T;
+        mobileEyebrow?: T;
+        title?: T;
+        description?: T;
+        reach?: T;
+        actions?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+              id?: T;
+            };
+      };
+  logosHeading?: T;
+  sections?:
+    | T
+    | {
+        choice?:
+          | T
+          | {
+              title?: T;
+              intro?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              body?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              items?:
+                | T
+                | {
+                    key?: T;
+                    title?: T;
+                    body?:
+                      | T
+                      | {
+                          text?: T;
+                          inlineLinks?:
+                            | T
+                            | {
+                                label?: T;
+                                href?: T;
+                                id?: T;
+                              };
+                          id?: T;
+                        };
+                    links?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              links?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+            };
+        hiring?:
+          | T
+          | {
+              title?: T;
+              intro?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              body?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              items?:
+                | T
+                | {
+                    key?: T;
+                    title?: T;
+                    body?:
+                      | T
+                      | {
+                          text?: T;
+                          inlineLinks?:
+                            | T
+                            | {
+                                label?: T;
+                                href?: T;
+                                id?: T;
+                              };
+                          id?: T;
+                        };
+                    links?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              links?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+            };
+        hr?:
+          | T
+          | {
+              title?: T;
+              intro?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              body?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              items?:
+                | T
+                | {
+                    key?: T;
+                    title?: T;
+                    body?:
+                      | T
+                      | {
+                          text?: T;
+                          inlineLinks?:
+                            | T
+                            | {
+                                label?: T;
+                                href?: T;
+                                id?: T;
+                              };
+                          id?: T;
+                        };
+                    links?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              links?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+            };
+        proof?:
+          | T
+          | {
+              title?: T;
+              intro?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              body?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              items?:
+                | T
+                | {
+                    key?: T;
+                    title?: T;
+                    body?:
+                      | T
+                      | {
+                          text?: T;
+                          inlineLinks?:
+                            | T
+                            | {
+                                label?: T;
+                                href?: T;
+                                id?: T;
+                              };
+                          id?: T;
+                        };
+                    links?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              links?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+            };
+        setup?:
+          | T
+          | {
+              title?: T;
+              intro?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              body?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              items?:
+                | T
+                | {
+                    key?: T;
+                    title?: T;
+                    body?:
+                      | T
+                      | {
+                          text?: T;
+                          inlineLinks?:
+                            | T
+                            | {
+                                label?: T;
+                                href?: T;
+                                id?: T;
+                              };
+                          id?: T;
+                        };
+                    links?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              links?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+            };
+        faq?:
+          | T
+          | {
+              title?: T;
+              intro?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              questions?:
+                | T
+                | {
+                    question?: T;
+                    answer?: T;
+                    id?: T;
+                  };
+              links?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+            };
+        final?:
+          | T
+          | {
+              title?: T;
+              intro?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              body?:
+                | T
+                | {
+                    text?: T;
+                    inlineLinks?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              items?:
+                | T
+                | {
+                    key?: T;
+                    title?: T;
+                    body?:
+                      | T
+                      | {
+                          text?: T;
+                          inlineLinks?:
+                            | T
+                            | {
+                                label?: T;
+                                href?: T;
+                                id?: T;
+                              };
+                          id?: T;
+                        };
+                    links?:
+                      | T
+                      | {
+                          label?: T;
+                          href?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              links?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+            };
+      };
+  tour?:
+    | T
+    | {
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+        buttonLabel?: T;
+        buttonHref?: T;
+        demoLabel?: T;
+      };
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        socialTitle?: T;
+        socialDescription?: T;
+        socialImageUrl?: T;
+        socialImageAlt?: T;
+      };
+  contentRevision?: T;
+  publicationStatus?: T;
+  sourceImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-page-publications_select".
+ */
+export interface WebsitePagePublicationsSelect<T extends boolean = true> {
   kind?: T;
   eventKey?: T;
   state?: T;
