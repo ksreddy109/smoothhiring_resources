@@ -8,12 +8,13 @@ const stateEnum = `enum_${table}_state`
 const lockKey = scope === 'resources' ? 77340219 : 77340220
 const schemaVersion = scope === 'resources' ? 'resource-publication.v1' : 'website-page-publication.v1'
 const envPrefix = scope === 'resources' ? 'RESOURCE' : 'WEBSITE_PAGE'
+const declaredScope = scope === 'home' && process.env.WEBSITE_PAGE_PUBLICATION_SCOPE === 'pages' ? 'pages' : scope
 const fail = (code: string, status = 409) => Object.assign(new Error(code), { status })
 const digest = (s: string) => createHash('sha256').update(s).digest('hex')
 const equal = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y) }
 const allowedErrors = ['BUILD_FAILED', 'VALIDATION_FAILED', 'DELIVERY_UNKNOWN', 'STALE_REVISION']
 const actions: Record<string, string[]> = {
-  claim: ['workerId', 'leaseSeconds'], renew: ['leaseToken', 'revision', 'leaseSeconds'], check: ['leaseToken', 'revision'],
+  claim: ['workerId', 'leaseSeconds', 'buildScope'], renew: ['leaseToken', 'revision', 'leaseSeconds'], check: ['leaseToken', 'revision'],
   'record-build-intent': ['leaseToken', 'revision', 'sourceArtifact', 'sourceVersion', 'sourceCommit', 'sourcePackageSha256', 'idempotencyToken'],
   'record-build': ['leaseToken', 'revision', 'buildId'], 'begin-release': ['leaseToken', 'revision', 'buildId'],
   complete: ['leaseToken', 'revision', 'receipt'], fail: ['leaseToken', 'revision', 'errorCode', 'summary'], status: ['revision'],
@@ -49,6 +50,7 @@ async function handler(action: string, req: PayloadRequest) {
     if (action === 'complete' && (!data.receipt || Array.isArray(data.receipt) || typeof data.receipt !== 'object' || JSON.stringify(data.receipt).length > 2000 || Object.keys(data.receipt).some(k => !['sourceCommit', 'manifestSha256', 'buildId', 'artifactPrefix'].includes(k)))) throw fail('INVALID_REQUEST', 400)
     if (action === 'record-build-intent') for (const k of ['sourceArtifact', 'sourceVersion', 'sourceCommit', 'sourcePackageSha256', 'idempotencyToken']) if (typeof data[k] !== 'string' || data[k].length > 500 || !data[k].length) throw fail('INVALID_REQUEST', 400)
   } catch (e: any) { return Response.json({ error: e.status ? e.message : 'INVALID_REQUEST' }, { status: 400 }) }
+  if (action === 'claim' && data.buildScope !== undefined && data.buildScope !== declaredScope + '-only') return Response.json({ error: 'BUILD_SCOPE_MISMATCH' }, { status: 409 })
   let client
   try { client = await req.payload.db.pool.connect() } catch { return Response.json({ error: 'PUBLICATION_STORAGE_UNAVAILABLE' }, { status: 503 }) }
   try {
@@ -76,7 +78,7 @@ async function handler(action: string, req: PayloadRequest) {
       const revision = resume ? Number(q.claimed_revision) : pending.id, token = randomBytes(32).toString('hex'), expiry = new Date(now + (data.leaseSeconds || 180) * 1000).toISOString()
       const rows = (await client.query(`UPDATE ${table} SET attempts=attempts+1,updated_at=NOW() WHERE kind='job' AND id<=$1 AND state IN('pending','retry') RETURNING *`, [revision])).rows.sort((a: any, b: any) => a.id - b.id)
       await client.query(`UPDATE ${table} SET state='building',lease_hash=$1,lease_owner=$2,lease_expires_at=$3,claimed_revision=$4,build_id=CASE WHEN $6 THEN build_id ELSE NULL END,build_intent=CASE WHEN $6 THEN build_intent ELSE NULL END,release_key=NULL,error_code=NULL,updated_at=NOW() WHERE id=$5`, [digest(token), data.workerId, expiry, revision, q.id, Boolean(resume)])
-      return await commit({ state: 'claimed', revision, leaseToken: token, leaseExpiresAt: expiry, resources: resources(rows), ...(resume ? { resumeBuildId: q.build_id, buildIntent: q.build_intent } : {}), target: 'v2', buildScope: scope === 'resources' ? 'resources-only' : 'home-only' })
+      return await commit({ state: 'claimed', revision, leaseToken: token, leaseExpiresAt: expiry, resources: resources(rows), ...(resume ? { resumeBuildId: q.build_id, buildIntent: q.build_intent } : {}), target: 'v2', buildScope: declaredScope + '-only' })
     }
     if (!q.lease_hash || !equal(q.lease_hash, digest(data.leaseToken)) || Number(q.claimed_revision) !== data.revision || new Date(q.lease_expires_at).getTime() <= now) throw fail('LEASE_LOST')
     if (action === 'renew') {
@@ -105,7 +107,7 @@ async function handler(action: string, req: PayloadRequest) {
       if (!q.build_intent || !q.build_id) throw fail('BUILD_REQUIRED')
       if (latest > data.revision) throw fail('STALE_REVISION')
       if (q.build_id && data.buildId !== q.build_id) throw fail('BUILD_ID_CONFLICT')
-      const releaseKey = `cms-${scope === 'resources' ? 'resources' : 'home'}-${data.revision}`
+      const releaseKey = `cms-${scope === 'resources' ? 'resources' : declaredScope}-${data.revision}`
       await client.query(`UPDATE ${table} SET state='releasing',release_key=$1,updated_at=NOW() WHERE id=$2`, [releaseKey, q.id]);return await commit({ state: 'releasing', releaseKey, revision: data.revision })
     }
     if (action === 'complete') {

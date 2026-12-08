@@ -6,12 +6,12 @@ class Worker:
   self.config=json.loads(pathlib.Path(config_path).read_text());self.c=self.config
   assert self.c['projectName']=='smoothhiring-web-staging'
   assert self.c['serviceRoleOverride']=='arn:aws:iam::507071832009:role/smoothhiring-resource-build-staging'
-  self.scope=self.c.get('publicationScope','resources');assert self.scope in ['resources','home']
-  assert self.c['sourceTypeOverride']=='S3' and self.c['buildspecOverride']==('buildspec.resources.yml' if self.scope=='resources' else 'buildspec.home.yml')
+  self.scope=self.c.get('publicationScope','resources');assert self.scope in ['resources','home','pages']
+  assert self.c['sourceTypeOverride']=='S3' and self.c['buildspecOverride']==('buildspec.resources.yml' if self.scope=='resources' else 'buildspec.home.yml' if self.scope=='home' else 'buildspec.pages.yml')
   assert self.c['sourceLocationOverride'].startswith('smoothhiring-codepipeline-artifacts-507071832009/resource-publications/source/')
   assert len(self.c['sourceCommit'])==40 and len(self.c['sourcePackageSha256'])==64 and self.c['sourceVersion']
   self.token=os.environ['RESOURCE_PUBLICATION_WORKER_TOKEN' if self.scope=='resources' else 'WEBSITE_PAGE_PUBLICATION_WORKER_TOKEN'];self.api='http://127.0.0.1:3002/api/'+('resource-publications' if self.scope=='resources' else 'website-page-publications')
-  self.state=pathlib.Path('/opt/resource-cms/state/controller-state.json' if self.scope=='resources' else '/opt/resource-cms/state/controller-home-state.json');self.stop=threading.Event();self.lost=threading.Event();self.proc=None;self.lease={}
+  self.state=pathlib.Path('/opt/resource-cms/state/controller-state.json' if self.scope=='resources' else '/opt/resource-cms/state/controller-'+self.scope+'-state.json');self.stop=threading.Event();self.lost=threading.Event();self.proc=None;self.lease={}
  def save(self,value):
   temp=self.state.with_suffix('.tmp');fd=os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
   with os.fdopen(fd,'w') as f:json.dump(value,f);f.flush();os.fsync(f.fileno())
@@ -44,14 +44,14 @@ class Worker:
   if self.lost.is_set():raise RuntimeError('LEASE_LOST')
   if self.leased('check')['state']!='current':raise RuntimeError('STALE_REVISION')
  def run(self):
-  claim=self.api_call('claim',{'workerId':'resource-cms-staging-controller' if self.scope=='resources' else 'home-cms-staging-controller','leaseSeconds':180})
+  claim=self.api_call('claim',{'workerId':'resource-cms-staging-controller' if self.scope=='resources' else self.scope+'-cms-staging-controller','leaseSeconds':180,'buildScope':self.scope+'-only'})
   if claim['state']!='claimed':return {'state':claim['state']}
   if claim.get('target')!='v2' or claim.get('buildScope')!=self.scope+'-only':raise RuntimeError('PUBLICATION_SCOPE_MISMATCH')
   self.lease={k:claim[k] for k in ['revision','leaseToken']};self.save({'phase':'claimed',**self.lease})
   thread=threading.Thread(target=self.renew,daemon=True);thread.start();phase='claimed';build_id=claim.get('resumeBuildId')
   try:
    self.check()
-   token=hashlib.sha256(((self.scope if self.scope=='home' else '')+str(claim['revision'])+self.c['sourceVersion']+self.c['sourcePackageSha256']).encode()).hexdigest()
+   token=hashlib.sha256(((self.scope if self.scope!='resources' else '')+str(claim['revision'])+self.c['sourceVersion']+self.c['sourcePackageSha256']).encode()).hexdigest()
    intent={'sourceArtifact':self.c['sourceLocationOverride'],'sourceVersion':self.c['sourceVersion'],'sourceCommit':self.c['sourceCommit'],'sourcePackageSha256':self.c['sourcePackageSha256'],'idempotencyToken':token}
    if build_id and any(claim.get('buildIntent',{}).get(k)!=v for k,v in intent.items()):raise RuntimeError('DELIVERY_UNKNOWN')
    if not build_id:
@@ -82,15 +82,17 @@ class Worker:
     self.save({'phase':'built_for_review',**self.lease,'buildId':build_id})
     return {'state':'built_for_review','revision':claim['revision'],'buildId':build_id}
    self.leased('begin-release',buildId=build_id);phase='releasing';self.save({'phase':phase,**self.lease,'buildId':build_id})
-   withdrawn=sorted(set(path.lstrip('/')+'index.html' for item in claim['resources'] for path in item['withdrawnPaths']))
-   if (self.scope=='home' and withdrawn) or any(not k.startswith('resources/') or '..' in k.split('/') for k in withdrawn):raise RuntimeError('INVALID_WITHDRAW_PATH')
+   withdrawn=sorted(set((path.strip('/')+'/index.html') if path.strip('/') else 'index.html' for item in claim['resources'] for path in item['withdrawnPaths']))
+   if self.scope=='home' and withdrawn:raise RuntimeError('INVALID_WITHDRAW_PATH')
+   if self.scope=='resources' and any(not k.startswith('resources/') or '..' in k.split('/') for k in withdrawn):raise RuntimeError('INVALID_WITHDRAW_PATH')
+   if self.scope=='pages' and any(k=='index.html' or not re.fullmatch(r'(?:[A-Za-z0-9_-]+/)+index\.html',k) or k.split('/')[0] in ['api','admin','resources','_astro','images','fonts','cms-preview','wp-content','help','hrms','lms','artifact-preview'] for k in withdrawn):raise RuntimeError('INVALID_WITHDRAW_PATH')
    env={**os.environ,'RESOURCE_PUBLICATION_SCOPE':self.scope,'RESOURCE_PUBLICATION_WORKER_TOKEN':self.token,'RESOURCE_CODEBUILD_ID':build_id,'RESOURCE_PUBLICATION_JOB_ID':str(claim['revision']),'RESOURCE_SOURCE_COMMIT':self.c['sourceCommit'],'RESOURCE_SOURCE_OBJECT_VERSION':self.c['sourceVersion'],'RESOURCE_SOURCE_PACKAGE_SHA256':self.c['sourcePackageSha256'],'RESOURCE_CMS_API_URL':'http://127.0.0.1:3002/api','RESOURCE_WORKER_API_URL':self.api,'RESOURCE_PUBLICATION_LEASE_TOKEN':self.lease['leaseToken'],'RESOURCE_WITHDRAW_KEYS':json.dumps(withdrawn)}
    # Entrypoint is fixed deployed code, not any field in resource content or the claimed event.
-   self.proc=subprocess.Popen(['node','/opt/resource-cms/'+('publisher-home' if self.scope=='home' else 'publisher')+'/tools/resource-publisher/deploy.mjs'],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+   self.proc=subprocess.Popen(['node','/opt/resource-cms/'+('publisher-'+self.scope if self.scope!='resources' else 'publisher')+'/tools/resource-publisher/deploy.mjs'],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
    output,error=self.proc.communicate(timeout=1800)
    if self.proc.returncode or self.lost.is_set():raise RuntimeError('DELIVERY_UNKNOWN')
    receipt=json.loads(output.strip().splitlines()[-1])
-   if (self.scope=='home' and receipt.get('scope')!='home') or receipt.get('status')!='published' or receipt.get('buildId')!=build_id or receipt.get('sourceCommit')!=self.c['sourceCommit'] or not isinstance(receipt.get('manifestSha256'),str) or len(receipt['manifestSha256'])!=64:raise RuntimeError('DELIVERY_UNKNOWN')
+   if (self.scope!='resources' and receipt.get('scope')!=self.scope) or receipt.get('status')!='published' or receipt.get('buildId')!=build_id or receipt.get('sourceCommit')!=self.c['sourceCommit'] or not isinstance(receipt.get('manifestSha256'),str) or len(receipt['manifestSha256'])!=64:raise RuntimeError('DELIVERY_UNKNOWN')
    self.save({'phase':'release_observed',**self.lease,'buildId':build_id,'receipt':receipt})
    bounded={'buildId':build_id,'sourceCommit':self.c['sourceCommit'],'manifestSha256':receipt['manifestSha256'],'artifactPrefix':receipt.get('artifactPrefix','')}
    self.leased('complete',receipt=bounded);self.save({'phase':'complete','revision':claim['revision'],'buildId':build_id,'receipt':bounded});return {'state':'completed','revision':claim['revision'],'buildId':build_id}

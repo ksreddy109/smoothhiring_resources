@@ -1,9 +1,12 @@
 import { createHash } from 'node:crypto'
 import { ValidationError, type Field, type CollectionConfig, type Where } from 'payload'
+import { websitePageFields, websiteExtraMetaFields, preparedPageField } from '../lib/website-page-fields.ts'
+import { prepareWebsitePage, validateWebsitePage, websitePathError } from '../lib/website-page-policy.ts'
+import { legacyHomeRevision, websitePageRevision, publicWebsitePage, isHomePage } from '../lib/website-revision.ts'
 import { adminField, isCmsAdmin, isCmsEditor } from '../lib/cms-access.ts'
 const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex')
-const canonical=(v:any):any=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).filter(k=>k!=='id').sort().map(k=>[k,canonical(v[k])])):v
-export const homeContentRevision=(doc:any)=>hash(canonical(Object.fromEntries(['contractVersion','slug','path','hero','logosHeading','sections','tour','meta'].map(k=>[k,doc[k]]))))
+export const homeContentRevision=legacyHomeRevision
+const homeOnly=(field:Field):Field=>({...field,admin:{...field.admin,condition:(data:any)=>(data.pageFamily??'home')==='home'}} as Field)
 const text=(name:string,label?:string,maxLength=1000):Field=>({name,label,type:'text',maxLength})
 const paragraphs=(name:string,label?:string):Field=>({name,label,type:'array',maxRows:20,fields:[{name:'text',type:'textarea',required:true,maxLength:5000},links('inlineLinks','Links within this paragraph')]})
 export const safeMarketingLink=(v:unknown)=>{
@@ -17,28 +20,33 @@ const links=(name:string,label?:string,maxRows=6):Field=>({name,label,type:'arra
 const section=(name:string,label:string):Field=>({name,label,type:'group',fields:[text('title','Heading',300),paragraphs('intro','Introduction'),paragraphs('body','Paragraphs'),{name:'items',label:'Cards and steps',type:'array',maxRows:10,fields:[{name:'key',type:'text',required:true,access:{create:adminField,update:({req})=>isCmsEditor({req})},admin:{readOnly:true,hidden:true}},text('title','Heading',300),paragraphs('body','Paragraphs'),links('links','Buttons and links')]},links('links','Buttons and links')]})
 export const WebsitePages:CollectionConfig={
  slug:'website-pages',dbName:'site_pages',labels:{singular:'Website page',plural:'Website pages'},
- access:{read:({req}):true|Where=>isCmsEditor({req})?true:{_status:{equals:'published'}},create:isCmsAdmin,update:isCmsEditor,delete:isCmsAdmin,readVersions:isCmsEditor},
- admin:{preview:(doc)=>process.env.WEBSITE_HOME_PREVIEW_ENABLED==='1'&&doc.slug==='home'?'https://resources-cms-staging.smoothhiring.com/cms-preview/home':null,useAsTitle:'title',defaultColumns:['title','slug','updatedAt'],description:'Edit Home headings, paragraphs, buttons and search details. Save a draft to review changes before publishing.'},
+ access:{read:({req}):true|Where=>isCmsEditor({req})?true:{_status:{equals:'published'}},create:({req})=>isCmsAdmin({req})||process.env.WEBSITE_PAGE_PUBLICATION_SCOPE==='pages'&&process.env.WEBSITE_PAGE_IMPORT_COMPLETE==='1'&&isCmsEditor({req}),update:isCmsEditor,delete:isCmsAdmin,readVersions:isCmsEditor},
+ admin:{preview:(doc)=>doc.slug==='home'&&process.env.WEBSITE_HOME_PREVIEW_ENABLED==='1'?'https://resources-cms-staging.smoothhiring.com/cms-preview/home':doc.path!=='/'&&websitePathError(doc.path)===true&&process.env.WEBSITE_PAGE_PREVIEW_ENABLED==='1'?'https://resources-cms-staging.smoothhiring.com/cms-preview/page?path='+encodeURIComponent(doc.path):null,useAsTitle:'title',defaultColumns:['title','pageFamily','path','updatedAt'],description:'Edit website headings, content, images and search details. Save a draft to review changes before publishing.'},
  versions:{drafts:true},
  fields:[
-  {name:'contractVersion',type:'text',defaultValue:'home.editor.v1',required:true,access:{create:adminField,update:adminField},admin:{hidden:true}},
-  {name:'slug',type:'select',options:[{label:'Home',value:'home'}],defaultValue:'home',unique:true,required:true,access:{create:adminField,update:adminField},admin:{readOnly:true}},
-  {name:'path',type:'text',defaultValue:'/',required:true,access:{create:adminField,update:adminField},admin:{hidden:true}},
+  {name:'contractVersion',type:'text',defaultValue:'home.editor.v1',required:true,access:{create:preparedPageField,update:adminField},admin:{hidden:true}},
+  {name:'slug',type:'text',defaultValue:'home',unique:true,required:true,maxLength:150,access:{create:preparedPageField,update:adminField},admin:{hidden:true}},
+  {name:'path',label:'Website address',type:'text',defaultValue:'/',unique:true,required:true,maxLength:300,validate:websitePathError,access:{create:({req})=>isCmsEditor({req}),update:adminField}},
   {name:'title',type:'text',defaultValue:'Home',required:true,maxLength:200,admin:{description:'Page name in the editor.'}},
+  ...websitePageFields,
   {type:'tabs',tabs:[
-   {label:'Hero',fields:[{name:'hero',label:'Homepage introduction',type:'group',fields:[text('eyebrow','Introductory label',200),text('mobileEyebrow','Short mobile label',150),text('title','Main heading',300),{name:'description',label:'Introduction',type:'textarea',maxLength:3000},text('reach','Distribution label',200),links('actions','Buttons',2)]},text('logosHeading','Customer logo heading',300)]},
-   {label:'Sections',fields:[{name:'sections',type:'group',fields:[section('choice','Choose your tools'),section('hiring','Hiring overview'),section('hr','HR overview'),section('proof','Customer stories'),section('setup','Setup approach'),{name:'faq',label:'Questions',type:'group',fields:[text('title','Heading',300),paragraphs('intro','Introduction'),{name:'questions',type:'array',maxRows:20,fields:[{name:'question',type:'text',required:true,maxLength:500},{name:'answer',type:'textarea',required:true,maxLength:5000}]},links('links','Supporting links')]},section('final','Final invitation')]}]},
-   {label:'Tour invitation',fields:[{name:'tour',type:'group',fields:[text('eyebrow','Introductory label',200),text('title','Heading',300),{name:'description',type:'textarea',maxLength:3000},text('buttonLabel','Button label',200),{name:'buttonHref',label:'Button destination',type:'text',validate:safeMarketingLink},text('demoLabel','Demo label',200)]}]},
-   {label:'SEO',fields:[{name:'meta',label:'Search and social details',type:'group',fields:[text('title','Search title',300),{name:'description',label:'Search description',type:'textarea',maxLength:1000},text('socialTitle','Social title',300),{name:'socialDescription',label:'Social description',type:'textarea',maxLength:1000},{name:'socialImageUrl',label:'Social image path',type:'text',maxLength:1500,validate:safeMarketingLink},text('socialImageAlt','Social image description',500)]}]}
+   {label:'Hero',fields:[{name:'hero',label:'Page introduction',type:'group',admin:{condition:(data:any)=>(data.pageFamily??'home')==='home'||data.templateKey==='blog-archive.v1'},fields:[homeOnly(text('eyebrow','Introductory label',200)),homeOnly(text('mobileEyebrow','Short mobile label',150)),text('title','Main heading',300),{name:'description',label:'Introduction',type:'textarea',maxLength:3000},homeOnly(text('reach','Distribution label',200)),homeOnly(links('actions','Buttons',2))]},homeOnly(text('logosHeading','Customer logo heading',300))]},
+   {label:'Sections',fields:[{name:'sections',type:'group',admin:{condition:(data:any)=>(data.pageFamily??'home')==='home'},fields:[section('choice','Choose your tools'),section('hiring','Hiring overview'),section('hr','HR overview'),section('proof','Customer stories'),section('setup','Setup approach'),{name:'faq',label:'Questions',type:'group',fields:[text('title','Heading',300),paragraphs('intro','Introduction'),{name:'questions',type:'array',maxRows:20,fields:[{name:'question',type:'text',required:true,maxLength:500},{name:'answer',type:'textarea',required:true,maxLength:5000}]},links('links','Supporting links')]},section('final','Final invitation')]}]},
+   {label:'Tour invitation',fields:[{name:'tour',type:'group',admin:{condition:(data:any)=>(data.pageFamily??'home')==='home'},fields:[text('eyebrow','Introductory label',200),text('title','Heading',300),{name:'description',type:'textarea',maxLength:3000},text('buttonLabel','Button label',200),{name:'buttonHref',label:'Button destination',type:'text',validate:safeMarketingLink},text('demoLabel','Demo label',200)]}]},
+   {label:'SEO',fields:[{name:'meta',label:'Search and social details',type:'group',fields:[text('title','Search title',300),{name:'description',label:'Search description',type:'textarea',maxLength:1000},text('socialTitle','Social title',300),{name:'socialDescription',label:'Social description',type:'textarea',maxLength:1000},{name:'socialImageUrl',label:'Social image path',type:'text',maxLength:1500,validate:safeMarketingLink},text('socialImageAlt','Social image description',500),...websiteExtraMetaFields.map(field=>({...field,admin:{...field.admin,condition:(data:any)=>(data.pageFamily??'home')!=='home'}} as Field))]}]}
   ]},
-  {name:'contentRevision',type:'text',virtual:true,admin:{hidden:true},hooks:{afterRead:[({data})=>homeContentRevision(data||{})]}},
+  {name:'contentRevision',type:'text',virtual:true,admin:{hidden:true},hooks:{afterRead:[({data,req})=>websitePageRevision(data||{},req)]}},
   {name:'publicationStatus',label:'Website update',type:'text',virtual:true,access:{read:({req})=>isCmsEditor({req})},admin:{readOnly:true,position:'sidebar'},hooks:{afterRead:[async({req,data})=>{if(!isCmsEditor({req})||!data?.id)return undefined;const jobs=await req.payload.find({collection:'website-page-publications' as any,where:{and:[{kind:{equals:'job'}},{resourceId:{equals:String(data.id)}}]},sort:'-id',limit:1,depth:0,overrideAccess:true,req});const state=(jobs.docs[0] as any)?.state;return state==='completed'?'Published to staging':state==='pending'||state==='retry'?'Queued for website update':state==='building'||state==='releasing'?'Updating website':state==='attention'||state==='failed'?'Update needs attention':'No website update queued'}]}},
   {name:'sourceImport',type:'json',access:{read:adminField,create:adminField,update:({req})=>isCmsEditor({req})},admin:{hidden:true,readOnly:true}}
  ],
- hooks:{beforeChange:[async({data,originalDoc,req})=>{
-  if(originalDoc?._status==='published'&&data._status==='draft'&&req.query?.draft!=='true'&&req.query?.draft!==true)throw new ValidationError({errors:[{path:'_status',message:'Save a draft to prepare changes while Home stays published.'}]})
-  if((data.slug??originalDoc?.slug)!=='home'||(data.path??originalDoc?.path)!=='/'||(data.contractVersion??originalDoc?.contractVersion)!=='home.editor.v1')throw new ValidationError({errors:[{path:'slug',message:'This editor is for the Home page.'}]})
-  if(!isCmsAdmin({req})&&originalDoc){
+ hooks:{beforeValidate:[prepareWebsitePage],afterRead:[({doc,req})=>publicWebsitePage(doc,req)],beforeChange:[async({data,originalDoc,req})=>{
+  data=validateWebsitePage(data,originalDoc,req)
+  const family=data.pageFamily??originalDoc?.pageFamily??'home'
+  if(!isCmsAdmin({req})&&originalDoc){for(const key of ['contractVersion','slug','path','pageFamily','templateKey','templatePath','allowTemplateClone']){if(data[key]!==undefined&&data[key]!==originalDoc[key])throw new ValidationError({errors:[{path:key,message:'Keep the existing page template and address.'}]});data[key]=originalDoc[key]}if(family!=='home'){const trusted:any=await req.payload.findByID({collection:'website-pages',id:originalDoc.id,draft:true,depth:0,overrideAccess:true,req});data.sourceImport=trusted.sourceImport}}
+
+  if(family==='home'&&originalDoc?._status==='published'&&data._status==='draft'&&req.query?.draft!=='true'&&req.query?.draft!==true)throw new ValidationError({errors:[{path:'_status',message:'Save a draft to prepare changes while Home stays published.'}]})
+  if(family==='home'&&((data.slug??originalDoc?.slug)!=='home'||(data.path??originalDoc?.path)!=='/'||(data.contractVersion??originalDoc?.contractVersion)!=='home.editor.v1'))throw new ValidationError({errors:[{path:'slug',message:'This editor is for the Home page.'}]})
+  if(family==='home'&&!isCmsAdmin({req})&&originalDoc){
    const trusted:any=await req.payload.findByID({collection:'website-pages',id:originalDoc.id,draft:false,depth:0,overrideAccess:true,req})
    const merged={...originalDoc.sections,...data.sections}
    for(const group of ['choice','hiring','hr','proof','setup','final']){
@@ -54,10 +62,12 @@ export const WebsitePages:CollectionConfig={
   }
   return data
  }],afterChange:[async({doc,previousDoc,req})=>{
-  if(req.query?.draft==='true'||req.query?.draft===true||doc._status!=='published')return doc
-  const revision=homeContentRevision(doc)
-  const eventKey=hash({id:doc.id,updatedAt:doc.updatedAt,revision});const existing=await req.payload.find({collection:'website-page-publications' as any,where:{eventKey:{equals:eventKey}},limit:1,depth:0,overrideAccess:true,req})
-  if(!existing.docs.length)await req.payload.create({collection:'website-page-publications' as any,data:{kind:'job',eventKey,state:'pending',resourceId:String(doc.id),operation:'publish',resourceRevision:revision,publishedPath:'/',previousPublishedPath:previousDoc?._status==='published'?'/':null,availableAt:new Date(Date.now()+2000).toISOString(),attempts:0},depth:0,overrideAccess:true,req})
+  if(req.query?.draft==='true'||req.query?.draft===true)return doc
+  const previousPublishedPath=previousDoc?._status==='published'?previousDoc.path:null,publishedPath=doc._status==='published'?doc.path:null
+  if(!publishedPath&&!previousPublishedPath)return doc
+  const revision=await websitePageRevision(doc,req)
+  const operation=publishedPath?'publish':'unpublish';const eventKey=hash({id:doc.id,updatedAt:doc.updatedAt,revision,operation,publishedPath,previousPublishedPath});const existing=await req.payload.find({collection:'website-page-publications' as any,where:{eventKey:{equals:eventKey}},limit:1,depth:0,overrideAccess:true,req})
+  if(!existing.docs.length)await req.payload.create({collection:'website-page-publications' as any,data:{kind:'job',eventKey,state:'pending',resourceId:String(doc.id),operation,resourceRevision:revision,publishedPath,previousPublishedPath,availableAt:new Date(Date.now()+2000).toISOString(),attempts:0},depth:0,overrideAccess:true,req})
   return doc
  }]}
 }

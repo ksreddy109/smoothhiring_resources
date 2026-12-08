@@ -95,8 +95,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'website-navigation': WebsiteNavigation;
+  };
+  globalsSelect: {
+    'website-navigation': WebsiteNavigationSelect<false> | WebsiteNavigationSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -327,7 +331,7 @@ export interface ResourcePublication {
   createdAt: string;
 }
 /**
- * Edit Home headings, paragraphs, buttons and search details. Save a draft to review changes before publishing.
+ * Edit website headings, content, images and search details. Save a draft to review changes before publishing.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "website-pages".
@@ -335,12 +339,256 @@ export interface ResourcePublication {
 export interface WebsitePage {
   id: number;
   contractVersion: string;
-  slug: 'home';
+  slug: string;
   path: string;
   /**
    * Page name in the editor.
    */
   title: string;
+  pageFamily:
+    | 'home'
+    | 'product'
+    | 'feature'
+    | 'solution'
+    | 'company'
+    | 'pricing'
+    | 'article'
+    | 'case-study'
+    | 'landing'
+    | 'policy'
+    | 'campaign';
+  templateKey?: string | null;
+  templatePath?: string | null;
+  allowTemplateClone?: boolean | null;
+  /**
+   * Choose a template, then enter the new page name and address. New pages start as drafts.
+   */
+  templateSource?: (number | null) | WebsitePage;
+  contentSections?:
+    | {
+        key: string;
+        title?: string | null;
+        eyebrow?: string | null;
+        intro?:
+          | {
+              text: string;
+              inlineLinks?:
+                | {
+                    label: string;
+                    href: string;
+                    id?: string | null;
+                  }[]
+                | null;
+              id?: string | null;
+            }[]
+          | null;
+        body?: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        } | null;
+        items?:
+          | {
+              key: string;
+              title?: string | null;
+              body?: {
+                root: {
+                  type: string;
+                  children: {
+                    type: any;
+                    version: number;
+                    [k: string]: unknown;
+                  }[];
+                  direction: ('ltr' | 'rtl') | null;
+                  format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                  indent: number;
+                  version: number;
+                };
+                [k: string]: unknown;
+              } | null;
+              links?:
+                | {
+                    label: string;
+                    href: string;
+                    id?: string | null;
+                  }[]
+                | null;
+              media?:
+                | {
+                    key: string;
+                    image?: (number | null) | Media;
+                    mobileImage?: (number | null) | Media;
+                    alt?: string | null;
+                    url?: string | null;
+                    mobileUrl?: string | null;
+                    assetKey?: string | null;
+                    id?: string | null;
+                  }[]
+                | null;
+              id?: string | null;
+            }[]
+          | null;
+        links?:
+          | {
+              label: string;
+              href: string;
+              id?: string | null;
+            }[]
+          | null;
+        media?:
+          | {
+              key: string;
+              image?: (number | null) | Media;
+              mobileImage?: (number | null) | Media;
+              alt?: string | null;
+              url?: string | null;
+              mobileUrl?: string | null;
+              assetKey?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        questions?:
+          | {
+              key: string;
+              question: string;
+              answer?: {
+                root: {
+                  type: string;
+                  children: {
+                    type: any;
+                    version: number;
+                    [k: string]: unknown;
+                  }[];
+                  direction: ('ltr' | 'rtl') | null;
+                  format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                  indent: number;
+                  version: number;
+                };
+                [k: string]: unknown;
+              } | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  article?: {
+    content?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    excerpt?: string | null;
+    author?: {
+      displayName?: string | null;
+      slug?: string | null;
+      bio?: string | null;
+      avatarUrl?: string | null;
+      websiteUrl?: string | null;
+    };
+    publishedAt?: string | null;
+    updatedAt?: string | null;
+    sourceDocumentId?: string | null;
+    terms?:
+      | {
+          taxonomy?: string | null;
+          slug?: string | null;
+          name?: string | null;
+          description?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    cover?: {
+      lead?: {
+        image?: (number | null) | Media;
+        alt?: string | null;
+        src?: string | null;
+        mobileSrc?: string | null;
+        width?: number | null;
+        height?: number | null;
+        sha256?: string | null;
+      };
+      list?: {
+        image?: (number | null) | Media;
+        alt?: string | null;
+        src?: string | null;
+        mobileSrc?: string | null;
+        width?: number | null;
+        height?: number | null;
+        sha256?: string | null;
+      };
+      featured?: {
+        image?: (number | null) | Media;
+        alt?: string | null;
+        src?: string | null;
+        mobileSrc?: string | null;
+        width?: number | null;
+        height?: number | null;
+        sha256?: string | null;
+      };
+      related?: {
+        image?: (number | null) | Media;
+        alt?: string | null;
+        src?: string | null;
+        mobileSrc?: string | null;
+        width?: number | null;
+        height?: number | null;
+        sha256?: string | null;
+      };
+      openGraph?: {
+        image?: (number | null) | Media;
+        alt?: string | null;
+        src?: string | null;
+        mobileSrc?: string | null;
+        width?: number | null;
+        height?: number | null;
+        sha256?: string | null;
+      };
+      twitter?: {
+        image?: (number | null) | Media;
+        alt?: string | null;
+        src?: string | null;
+        mobileSrc?: string | null;
+        width?: number | null;
+        height?: number | null;
+        sha256?: string | null;
+      };
+    };
+    retainedFigures?:
+      | {
+          src?: string | null;
+          image?: (number | null) | Media;
+          alt?: string | null;
+          width?: number | null;
+          height?: number | null;
+          sourceUsageId?: string | null;
+          reason?: string | null;
+          sha256?: string | null;
+          originalSrc?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
   hero?: {
     eyebrow?: string | null;
     mobileEyebrow?: string | null;
@@ -781,6 +1029,20 @@ export interface WebsitePage {
     socialDescription?: string | null;
     socialImageUrl?: string | null;
     socialImageAlt?: string | null;
+    canonical?: string | null;
+    robots?: {
+      noindex?: boolean | null;
+      nofollow?: boolean | null;
+    };
+    socialImage?: (number | null) | Media;
+    twitter?: {
+      title?: string | null;
+      description?: string | null;
+      image?: string | null;
+      imageUpload?: (number | null) | Media;
+    };
+    focusKeyword?: string | null;
+    breadcrumbTitle?: string | null;
   };
   contentRevision?: string | null;
   publicationStatus?: string | null;
@@ -1044,6 +1306,198 @@ export interface WebsitePagesSelect<T extends boolean = true> {
   slug?: T;
   path?: T;
   title?: T;
+  pageFamily?: T;
+  templateKey?: T;
+  templatePath?: T;
+  allowTemplateClone?: T;
+  templateSource?: T;
+  contentSections?:
+    | T
+    | {
+        key?: T;
+        title?: T;
+        eyebrow?: T;
+        intro?:
+          | T
+          | {
+              text?: T;
+              inlineLinks?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        body?: T;
+        items?:
+          | T
+          | {
+              key?: T;
+              title?: T;
+              body?: T;
+              links?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+              media?:
+                | T
+                | {
+                    key?: T;
+                    image?: T;
+                    mobileImage?: T;
+                    alt?: T;
+                    url?: T;
+                    mobileUrl?: T;
+                    assetKey?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        links?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+              id?: T;
+            };
+        media?:
+          | T
+          | {
+              key?: T;
+              image?: T;
+              mobileImage?: T;
+              alt?: T;
+              url?: T;
+              mobileUrl?: T;
+              assetKey?: T;
+              id?: T;
+            };
+        questions?:
+          | T
+          | {
+              key?: T;
+              question?: T;
+              answer?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  article?:
+    | T
+    | {
+        content?: T;
+        excerpt?: T;
+        author?:
+          | T
+          | {
+              displayName?: T;
+              slug?: T;
+              bio?: T;
+              avatarUrl?: T;
+              websiteUrl?: T;
+            };
+        publishedAt?: T;
+        updatedAt?: T;
+        sourceDocumentId?: T;
+        terms?:
+          | T
+          | {
+              taxonomy?: T;
+              slug?: T;
+              name?: T;
+              description?: T;
+              id?: T;
+            };
+        cover?:
+          | T
+          | {
+              lead?:
+                | T
+                | {
+                    image?: T;
+                    alt?: T;
+                    src?: T;
+                    mobileSrc?: T;
+                    width?: T;
+                    height?: T;
+                    sha256?: T;
+                  };
+              list?:
+                | T
+                | {
+                    image?: T;
+                    alt?: T;
+                    src?: T;
+                    mobileSrc?: T;
+                    width?: T;
+                    height?: T;
+                    sha256?: T;
+                  };
+              featured?:
+                | T
+                | {
+                    image?: T;
+                    alt?: T;
+                    src?: T;
+                    mobileSrc?: T;
+                    width?: T;
+                    height?: T;
+                    sha256?: T;
+                  };
+              related?:
+                | T
+                | {
+                    image?: T;
+                    alt?: T;
+                    src?: T;
+                    mobileSrc?: T;
+                    width?: T;
+                    height?: T;
+                    sha256?: T;
+                  };
+              openGraph?:
+                | T
+                | {
+                    image?: T;
+                    alt?: T;
+                    src?: T;
+                    mobileSrc?: T;
+                    width?: T;
+                    height?: T;
+                    sha256?: T;
+                  };
+              twitter?:
+                | T
+                | {
+                    image?: T;
+                    alt?: T;
+                    src?: T;
+                    mobileSrc?: T;
+                    width?: T;
+                    height?: T;
+                    sha256?: T;
+                  };
+            };
+        retainedFigures?:
+          | T
+          | {
+              src?: T;
+              image?: T;
+              alt?: T;
+              width?: T;
+              height?: T;
+              sourceUsageId?: T;
+              reason?: T;
+              sha256?: T;
+              originalSrc?: T;
+              id?: T;
+            };
+      };
   hero?:
     | T
     | {
@@ -1506,6 +1960,24 @@ export interface WebsitePagesSelect<T extends boolean = true> {
         socialDescription?: T;
         socialImageUrl?: T;
         socialImageAlt?: T;
+        canonical?: T;
+        robots?:
+          | T
+          | {
+              noindex?: T;
+              nofollow?: T;
+            };
+        socialImage?: T;
+        twitter?:
+          | T
+          | {
+              title?: T;
+              description?: T;
+              image?: T;
+              imageUpload?: T;
+            };
+        focusKeyword?: T;
+        breadcrumbTitle?: T;
       };
   contentRevision?: T;
   publicationStatus?: T;
@@ -1584,6 +2056,248 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
+ * Edit the header, footer, links and contact details.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-navigation".
+ */
+export interface WebsiteNavigation {
+  id: number;
+  contractVersion: string;
+  header?:
+    | {
+        title?: string | null;
+        href?: string | null;
+        panelVariant?: ('product' | 'solutions' | 'resources') | null;
+        sections?:
+          | {
+              title?: string | null;
+              links?:
+                | {
+                    title: string;
+                    href: string;
+                    description?: string | null;
+                    icon?: string | null;
+                    id?: string | null;
+                  }[]
+                | null;
+              id?: string | null;
+            }[]
+          | null;
+        links?:
+          | {
+              title: string;
+              href: string;
+              description?: string | null;
+              icon?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        featured?: {
+          title?: string | null;
+          href?: string | null;
+          description?: string | null;
+          icon?: string | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  footerColumns?:
+    | {
+        title?: string | null;
+        links?:
+          | {
+              title: string;
+              href: string;
+              description?: string | null;
+              icon?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  legal?:
+    | {
+        title: string;
+        href: string;
+        description?: string | null;
+        icon?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  social?:
+    | {
+        title: string;
+        href: string;
+        description?: string | null;
+        icon?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  contact: {
+    phone?: string | null;
+    phoneHref?: string | null;
+    email: string;
+    address?: string | null;
+  };
+  actions: {
+    login: {
+      title: string;
+      href: string;
+      description?: string | null;
+      icon?: string | null;
+    };
+    demo: {
+      title: string;
+      href: string;
+      description?: string | null;
+      icon?: string | null;
+    };
+    signUp: {
+      title: string;
+      href: string;
+      description?: string | null;
+      icon?: string | null;
+    };
+  };
+  contentRevision?: string | null;
+  sourceImport?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-navigation_select".
+ */
+export interface WebsiteNavigationSelect<T extends boolean = true> {
+  contractVersion?: T;
+  header?:
+    | T
+    | {
+        title?: T;
+        href?: T;
+        panelVariant?: T;
+        sections?:
+          | T
+          | {
+              title?: T;
+              links?:
+                | T
+                | {
+                    title?: T;
+                    href?: T;
+                    description?: T;
+                    icon?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        links?:
+          | T
+          | {
+              title?: T;
+              href?: T;
+              description?: T;
+              icon?: T;
+              id?: T;
+            };
+        featured?:
+          | T
+          | {
+              title?: T;
+              href?: T;
+              description?: T;
+              icon?: T;
+            };
+        id?: T;
+      };
+  footerColumns?:
+    | T
+    | {
+        title?: T;
+        links?:
+          | T
+          | {
+              title?: T;
+              href?: T;
+              description?: T;
+              icon?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  legal?:
+    | T
+    | {
+        title?: T;
+        href?: T;
+        description?: T;
+        icon?: T;
+        id?: T;
+      };
+  social?:
+    | T
+    | {
+        title?: T;
+        href?: T;
+        description?: T;
+        icon?: T;
+        id?: T;
+      };
+  contact?:
+    | T
+    | {
+        phone?: T;
+        phoneHref?: T;
+        email?: T;
+        address?: T;
+      };
+  actions?:
+    | T
+    | {
+        login?:
+          | T
+          | {
+              title?: T;
+              href?: T;
+              description?: T;
+              icon?: T;
+            };
+        demo?:
+          | T
+          | {
+              title?: T;
+              href?: T;
+              description?: T;
+              icon?: T;
+            };
+        signUp?:
+          | T
+          | {
+              title?: T;
+              href?: T;
+              description?: T;
+              icon?: T;
+            };
+      };
+  contentRevision?: T;
+  sourceImport?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collections_widget".
  */
@@ -1592,6 +2306,39 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ArticleImage".
+ */
+export interface ArticleImage {
+  sourceNode?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  image?: (number | null) | Media;
+  alt?: string | null;
+  src?: string | null;
+  width?: number | null;
+  height?: number | null;
+  loading?: ('lazy' | 'eager') | null;
+  decoding?: ('async' | 'sync' | 'auto') | null;
+  srcset?: string | null;
+  sizes?: string | null;
+  sources?:
+    | {
+        media?: string | null;
+        srcset?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'articleImage';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

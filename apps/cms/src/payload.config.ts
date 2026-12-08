@@ -6,6 +6,7 @@ import { readFileSync } from 'fs'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 
+import { WebsiteNavigation } from './globals/WebsiteNavigation.ts'
 import { WebsitePages } from './collections/WebsitePages.ts'
 import { WebsitePagePublications } from './collections/WebsitePagePublications.ts'
 import { Users } from './collections/Users.ts'
@@ -47,6 +48,7 @@ export default buildConfig({
       titleSuffix: '— SmoothHiring Resources CMS',
     },
   },
+  globals: [WebsiteNavigation],
   collections: [Users, Media, ResourcePages, ResourcePublications, WebsitePages, WebsitePagePublications],
   editor: lexicalEditor(),
   serverURL,
