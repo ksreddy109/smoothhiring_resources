@@ -16,6 +16,22 @@ class Worker:
   temp=self.state.with_suffix('.tmp');fd=os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
   with os.fdopen(fd,'w') as f:json.dump(value,f);f.flush();os.fsync(f.fileno())
   os.replace(temp,self.state)
+ def delivery_diagnostic(self,output,error,returncode):
+  # Keep failed child evidence private and bounded; never lose the actual error
+  # behind DELIVERY_UNKNOWN or copy worker credentials into the diagnostic.
+  def clean(value):
+   value=str(value or '')
+   for secret in [self.token,self.lease.get('leaseToken','')]:
+    if secret:value=value.replace(secret,'[REDACTED]')
+   value=re.sub(r'(?i)(Bearer|JWT)\s+[A-Za-z0-9._~+/=-]+',r'\1 [REDACTED]',value)
+   return value[-8192:]
+  target=self.state.with_name(self.state.stem+'-delivery.private.json')
+  value={'returncode':returncode,'stdoutTail':clean(output),'stderrTail':clean(error)}
+  encoded=json.dumps(value).encode();temporary=target.with_suffix('.tmp')
+  fd=os.open(temporary,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
+  with os.fdopen(fd,'wb') as handle:handle.write(encoded);handle.flush();os.fsync(handle.fileno())
+  os.replace(temporary,target)
+  self.delivery_evidence={'path':str(target),'sha256':hashlib.sha256(encoded).hexdigest(),'returncode':returncode}
  def api_call(self,action,data):
   request=urllib.request.Request(self.api+'/'+action,data=json.dumps(data).encode(),headers={'Authorization':'Bearer '+self.token,'Content-Type':'application/json'},method='POST')
   try:
@@ -44,6 +60,7 @@ class Worker:
   if self.lost.is_set():raise RuntimeError('LEASE_LOST')
   if self.leased('check')['state']!='current':raise RuntimeError('STALE_REVISION')
  def run(self):
+  self.delivery_evidence=None
   claim=self.api_call('claim',{'workerId':'resource-cms-staging-controller' if self.scope=='resources' else self.scope+'-cms-staging-controller','leaseSeconds':180,'buildScope':self.scope+'-only'})
   if claim['state']!='claimed':return {'state':claim['state']}
   if claim.get('target')!='v2' or claim.get('buildScope')!=self.scope+'-only':raise RuntimeError('PUBLICATION_SCOPE_MISMATCH')
@@ -90,9 +107,13 @@ class Worker:
    # Entrypoint is fixed deployed code, not any field in resource content or the claimed event.
    self.proc=subprocess.Popen(['node','/opt/resource-cms/'+('publisher-'+self.scope if self.scope!='resources' else 'publisher')+'/tools/resource-publisher/deploy.mjs'],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
    output,error=self.proc.communicate(timeout=1800)
-   if self.proc.returncode or self.lost.is_set():raise RuntimeError('DELIVERY_UNKNOWN')
-   receipt=json.loads(output.strip().splitlines()[-1])
-   if (self.scope!='resources' and receipt.get('scope')!=self.scope) or receipt.get('status')!='published' or receipt.get('buildId')!=build_id or receipt.get('sourceCommit')!=self.c['sourceCommit'] or not isinstance(receipt.get('manifestSha256'),str) or len(receipt['manifestSha256'])!=64:raise RuntimeError('DELIVERY_UNKNOWN')
+   if self.proc.returncode or self.lost.is_set():
+    self.delivery_diagnostic(output,error,self.proc.returncode);raise RuntimeError('DELIVERY_UNKNOWN')
+   try:receipt=json.loads(output.strip().splitlines()[-1])
+   except (ValueError,IndexError):
+    self.delivery_diagnostic(output,error,self.proc.returncode);raise RuntimeError('DELIVERY_UNKNOWN')
+   if not isinstance(receipt,dict) or (self.scope!='resources' and receipt.get('scope')!=self.scope) or receipt.get('status')!='published' or receipt.get('buildId')!=build_id or receipt.get('sourceCommit')!=self.c['sourceCommit'] or not isinstance(receipt.get('manifestSha256'),str) or len(receipt['manifestSha256'])!=64:
+    self.delivery_diagnostic(output,error,self.proc.returncode);raise RuntimeError('DELIVERY_UNKNOWN')
    self.save({'phase':'release_observed',**self.lease,'buildId':build_id,'receipt':receipt})
    bounded={'buildId':build_id,'sourceCommit':self.c['sourceCommit'],'manifestSha256':receipt['manifestSha256'],'artifactPrefix':receipt.get('artifactPrefix','')}
    self.leased('complete',receipt=bounded);self.save({'phase':'complete','revision':claim['revision'],'buildId':build_id,'receipt':bounded});return {'state':'completed','revision':claim['revision'],'buildId':build_id}
@@ -102,7 +123,7 @@ class Worker:
    try:self.leased('fail',errorCode=code,summary='Controller '+code+'; inspect private persisted state and observed build before recovery.')
    except Exception:pass
    reason=str(error) if re.fullmatch('[A-Z_]{1,90}|AWS_OPERATION_FAILED:[a-z-]+:[a-z-]+',str(error)) else type(error).__name__
-   self.save({'phase':'attention' if unknown else 'retry','revision':claim['revision'],'buildId':build_id,'errorCode':code,'failureReason':reason})
+   self.save({'phase':'attention' if unknown else 'retry','revision':claim['revision'],'buildId':build_id,'errorCode':code,'failureReason':reason,**({'deliveryEvidence':self.delivery_evidence} if self.delivery_evidence else {})})
    return {'state':'attention' if unknown else 'retry','revision':claim['revision'],'errorCode':code}
   finally:self.stop.set();thread.join(timeout=2)
 if __name__=='__main__':
