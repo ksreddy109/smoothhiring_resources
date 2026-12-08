@@ -1,3 +1,4 @@
+import { isNativeDraftRequest } from './native-draft.ts'
 import { ValidationError, type CollectionBeforeValidateHook } from 'payload'
 import { isCmsAdmin } from './cms-access.ts'
 import { contentLinkError, templateCloneRequests } from './website-page-fields.ts'
@@ -59,13 +60,23 @@ export function validateWebsitePage(data:any,originalDoc:any,req:any){
  if(websitePathError(path)!==true)throw invalid('path',websitePathError(path) as string)
  if(family==='home'&&(path!=='/'||slug!=='home'||!['home.editor.v1','website.page.v1'].includes(version)))throw invalid('path','Keep Home at the main website address.')
  if(family!=='home'&&(path==='/'||version!=='website.page.v1'))throw invalid('path','Use a distinct page address and the website page format.')
- const status=data._status??originalDoc?._status??'draft',draft=req.query?.draft==='true'||req.query?.draft===true
+ const status=data._status??originalDoc?._status??'draft',draft=isNativeDraftRequest(req)
  if(family!=='home'&&status==='published'&&!draft&&process.env.WEBSITE_PAGE_PUBLICATION_SCOPE!=='pages')throw invalid('_status','Save this page as a draft while its website template is prepared.')
  if((data.templateKey??originalDoc?.templateKey)==='blog-archive.v1'){const rows=data.contentSections??originalDoc?.contentSections;if(path!=='/blog'||slug!=='blog'||rows?.length!==1||rows[0].key!=='article-list')throw invalid('contentSections','Use the Blog listing introduction for this page.')}
  if(!isCmsAdmin({req})&&originalDoc&&data.contentSections)keepRows(data.contentSections,originalDoc.contentSections||[],'contentSections')
  if(!isCmsAdmin({req})&&originalDoc&&data.templatePath!==undefined&&data.templatePath!==originalDoc.templatePath)throw invalid('templatePath','Keep the original page template.')
  if(data.article?.content!==undefined)data.article.content=restoreWebsiteContent(data.article.content,originalDoc?.article?.content,path+':article');if(!isCmsAdmin({req})&&originalDoc?.article?.sourceDocumentId&&data.article){if(data.article.sourceDocumentId&&data.article.sourceDocumentId!==originalDoc.article.sourceDocumentId)throw invalid('article.sourceDocumentId','Keep the existing article identity.');data.article.sourceDocumentId=originalDoc.article.sourceDocumentId}
  if(data.contentSections){const prepareRows=(rows:any[])=>rows.forEach(row=>{for(const field of ['body','answer'])if(row[field])row[field]=prepareWebsiteContent(row[field]);for(const child of ['items','questions'])if(row[child])prepareRows(row[child])});prepareRows(data.contentSections)}
+ if(family==='article'&&status==='published'&&!draft){
+  const article={...originalDoc?.article,...data.article},meta={...originalDoc?.meta,...data.meta}
+  if(String(article.sourceDocumentId||'').startsWith('cms:')){
+   if(typeof meta.title!=='string'||!meta.title.trim())throw invalid('meta.title','Add a search title before publishing.')
+   if(!article.author?.displayName?.trim())throw invalid('article.author.displayName','Add the author name before publishing.')
+   if(typeof article.author?.slug!=='string'||!(/^[A-Za-z0-9_-]+$/).test(article.author.slug))throw invalid('article.author.slug','Use letters, numbers, hyphens or underscores for the author address.')
+   for(const date of ['publishedAt','updatedAt'])if(typeof article[date]!=='string'||!Number.isFinite(Date.parse(article[date])))throw invalid('article.'+date,date==='publishedAt'?'Choose a publication date before publishing.':'Choose an article update date before publishing.')
+   data.article={...article,excerpt:article.excerpt??''};data.meta={...meta,description:meta.description??''}
+  }
+ }
  if(family==='article'&&status==='published'&&!draft&&!hasResourceBody(data.article?.content??originalDoc?.article?.content))throw invalid('article.content','Add the full article content before publishing.')
  return data
 }

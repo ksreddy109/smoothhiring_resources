@@ -1,3 +1,4 @@
+import { recordNativeDraftOperation, isNativeDraftRequest } from '../lib/native-draft.ts'
 import { createHash } from 'node:crypto'
 import { ValidationError, type Field, type GlobalConfig } from 'payload'
 import { adminField, isCmsAdmin, isCmsEditor } from '../lib/cms-access.ts'
@@ -19,7 +20,7 @@ export function navigationPublicDoc(doc:any){
 }
 export function navigationRevision(doc:any){const d=navigationPublicDoc(doc);return createHash('sha256').update(JSON.stringify(canonicalWebsiteValue(Object.fromEntries(['contractVersion','header','footerColumns','legal','social','contact','actions'].map(k=>[k,d[k]]))))).digest('hex')}
 export const WebsiteNavigation:GlobalConfig={
- slug:'website-navigation',label:'Website navigation',access:{read:({req})=>isCmsEditor({req})||req.query?.draft!==true&&req.query?.draft!=='true',update:isCmsEditor,readVersions:isCmsEditor},versions:{drafts:true},admin:{description:'Edit the header, footer, links and contact details.'},
+ slug:'website-navigation',label:'Website navigation',access:{read:({req})=>isCmsEditor({req})||req.query?.draft!==true&&req.query?.draft!=='true',update:isCmsEditor,readVersions:isCmsEditor},versions:{drafts:true},admin:{description:'Edit the header, footer, links and contact details.',preview:()=>process.env.WEBSITE_PAGE_PREVIEW_ENABLED==='1'?'https://resources-cms-staging.smoothhiring.com/cms-preview/navigation':null},
  fields:[{name:'contractVersion',type:'text',defaultValue:'website.navigation.v1',required:true,access:{create:adminField,update:adminField},admin:{hidden:true}},
  {type:'tabs',tabs:[
   {label:'Header',fields:[{name:'header',dbName:'nav_hdr',label:'Menu items',type:'array',maxRows:20,fields:[text('title','Label'),{name:'href',label:'Destination',type:'text',maxLength:2000,validate:contentLinkError},{name:'panelVariant',type:'select',options:['product','solutions','resources'],access:{create:adminField,update:({req})=>isCmsEditor({req})},admin:{hidden:true,readOnly:true}},{name:'sections',dbName:'nav_sec',label:'Menu groups',type:'array',maxRows:20,fields:[text('title','Heading'),links('links','Links','nav_sec_lnk')]},links('links','Additional links','nav_hdr_lnk'),{name:'featured',label:'Featured link',type:'group',fields:linkFields()}]}]},
@@ -29,11 +30,15 @@ export const WebsiteNavigation:GlobalConfig={
  ]},
  {name:'contentRevision',type:'text',virtual:true,admin:{hidden:true},hooks:{afterRead:[({data})=>navigationRevision(data||{})]}},
  {name:'sourceImport',type:'json',access:{read:adminField,create:adminField,update:({req})=>isCmsEditor({req})},admin:{hidden:true,readOnly:true}}],
- hooks:{beforeChange:[async({data,originalDoc,req})=>{
+ hooks:{beforeOperation:[recordNativeDraftOperation],beforeChange:[async({data,originalDoc,req})=>{
   for(const key of ['header','footerColumns','legal','social','contact','actions'])if(data[key]!==undefined)validateWebsiteEditorial(data[key],key)
-  if(data._status==='published'&&req.query?.draft!==true&&req.query?.draft!=='true'&&process.env.WEBSITE_PAGE_PUBLICATION_SCOPE!=='pages')throw error('_status','Save a draft while website navigation publishing is prepared.')
+  if(data._status==='published'&&!isNativeDraftRequest(req)&&process.env.WEBSITE_PAGE_PUBLICATION_SCOPE!=='pages')throw error('_status','Save a draft while website navigation publishing is prepared.')
+ if(!isNativeDraftRequest(req)&&data._status==='draft'){
+  const published:any=await req.payload.findGlobal({slug:'website-navigation',draft:false,depth:0,overrideAccess:true,req})
+  if(published._status==='published')throw error('_status','Save a draft while the current navigation stays published.')
+ }
  if((data.contractVersion??originalDoc?.contractVersion)!=='website.navigation.v1')throw error('contractVersion','Use the website navigation format.')
-  if(originalDoc?._status==='published'&&data._status==='draft'&&req.query?.draft!==true&&req.query?.draft!=='true')throw error('_status','Save a draft while the current navigation stays published.')
+  if(originalDoc?._status==='published'&&data._status==='draft'&&!isNativeDraftRequest(req))throw error('_status','Save a draft while the current navigation stays published.')
   if(!isCmsAdmin({req})&&originalDoc){
    const trusted:any=await (req.payload as any).findGlobal({slug:'website-navigation',draft:true,depth:0,overrideAccess:true,req});data.sourceImport=trusted.sourceImport
    const old=new Map<string,any>();const gather=(v:any)=>{if(Array.isArray(v))v.forEach(gather);else if(v&&typeof v==='object'){if(v.id)old.set(String(v.id),v);Object.values(v).forEach(gather)}};gather(trusted)
@@ -42,7 +47,7 @@ export const WebsiteNavigation:GlobalConfig={
   }
   return data
  }],afterRead:[({doc})=>{const d=navigationPublicDoc(doc);return{...d,contentRevision:navigationRevision(d)}}],afterChange:[async({doc,req})=>{
-  if(req.query?.draft===true||req.query?.draft==='true'||doc._status!=='published')return doc
+  if(isNativeDraftRequest(req)||doc._status!=='published')return doc
   const revision=navigationRevision(doc),eventKey=createHash('sha256').update(JSON.stringify({global:'website-navigation',updatedAt:doc.updatedAt,revision})).digest('hex')
   for(const collection of ['website-page-publications','resource-publications']){const found=await req.payload.find({collection:collection as any,where:{eventKey:{equals:eventKey}},depth:0,limit:1,overrideAccess:true,req});if(!found.docs.length)await req.payload.create({collection:collection as any,data:{kind:'job',eventKey,state:'pending',resourceId:'website-navigation',operation:'publish',resourceRevision:revision,publishedPath:null,previousPublishedPath:null,availableAt:new Date(Date.now()+2000).toISOString(),attempts:0},overrideAccess:true,depth:0,req})}
   return doc

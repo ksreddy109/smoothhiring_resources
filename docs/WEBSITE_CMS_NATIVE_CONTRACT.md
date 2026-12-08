@@ -15,3 +15,12 @@ The existing `/api/website-page-publications/*` private worker API stays loopbac
 Environment defaults for this release: Home preview enabled as already commissioned; normal-page preview flag OFF until its matching W3 private renderer is installed; import-complete OFF and publication profile Home until complete corpus/renderer acceptance. Hosted media writes require explicit CMS_MEDIA_WRITE_ENABLED=1 and CMS_MEDIA_PUBLIC_ORIGIN; local API uploads remain OFF. No daemon is installed by this source change.
 
 Native staging proof: 355 draft imports fully compared through actual auth/HTTP; 1801 rich-text fields, 3262 source anchors, 75 image blocks, 2961 table cells; original Home revision unchanged and resources 656 published/2 drafts unchanged. Six named source holds remain. Native negative boundaries 14/14; navigation UI save/restore 7/7; actual article body edit preserves anchors/tables/links/image metadata. Exact corpus/test evidence and retained initial failures are in the E1 task output under outputs/home-cms/generic-working. This is not full-site publication acceptance.
+
+
+## Native draft and publication boundary (December 8)
+
+Native REST and Local API writes use Payload beforeOperation draft mode; an explicit published status wins over the draft argument. Draft writes enqueue nothing. Navigation publish emits one event in each of website-page-publications and resource-publications; replay of the same native publication deduplicates each queue. Both use the shared website publisher lock. Ordinary page/article publication emits only the pages event.
+
+Rename/unpublish hooks capture the actual previously published path inside the native transaction before writing, rather than trusting a newer draft version. Only explicit prior published paths authorize withdrawal. Home and existing navigation cannot be unpublished by sending draft status outside a draft save. New cms: article publication requires an author, publication/update dates, search title and complete body before it may create a job.
+
+Under WEBSITE_PAGE_PUBLICATION_SCOPE=pages, claim requires buildScope=pages-only, including when a stale Home worker omits scope. Rejection precedes lease/SQL access. The Home-only controller must remain disabled when pages is commissioned. Persistent pages plus resources consumers require their own exact current approval; historical Home-only approval is insufficient.

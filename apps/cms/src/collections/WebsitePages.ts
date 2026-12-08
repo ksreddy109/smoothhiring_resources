@@ -1,3 +1,4 @@
+import { recordNativeDraftOperation, isNativeDraftRequest, rememberPublishedPath, publishedPathBeforeChange } from '../lib/native-draft.ts'
 import { createHash } from 'node:crypto'
 import { ValidationError, type Field, type CollectionConfig, type Where } from 'payload'
 import { websitePageFields, websiteExtraMetaFields, preparedPageField } from '../lib/website-page-fields.ts'
@@ -39,12 +40,19 @@ export const WebsitePages:CollectionConfig={
   {name:'publicationStatus',label:'Website update',type:'text',virtual:true,access:{read:({req})=>isCmsEditor({req})},admin:{readOnly:true,position:'sidebar'},hooks:{afterRead:[async({req,data})=>{if(!isCmsEditor({req})||!data?.id)return undefined;const jobs=await req.payload.find({collection:'website-page-publications' as any,where:{and:[{kind:{equals:'job'}},{resourceId:{equals:String(data.id)}}]},sort:'-id',limit:1,depth:0,overrideAccess:true,req});const state=(jobs.docs[0] as any)?.state;return state==='completed'?'Published to staging':state==='pending'||state==='retry'?'Queued for website update':state==='building'||state==='releasing'?'Updating website':state==='attention'||state==='failed'?'Update needs attention':'No website update queued'}]}},
   {name:'sourceImport',type:'json',access:{read:adminField,create:adminField,update:({req})=>isCmsEditor({req})},admin:{hidden:true,readOnly:true}}
  ],
- hooks:{beforeValidate:[prepareWebsitePage],afterRead:[({doc,req})=>publicWebsitePage(doc,req)],beforeChange:[async({data,originalDoc,req})=>{
+ hooks:{beforeOperation:[recordNativeDraftOperation],beforeValidate:[prepareWebsitePage],afterRead:[({doc,req})=>publicWebsitePage(doc,req)],beforeChange:[async({data,originalDoc,req})=>{
   data=validateWebsitePage(data,originalDoc,req)
   const family=data.pageFamily??originalDoc?.pageFamily??'home'
+  if(originalDoc?.id&&!isNativeDraftRequest(req)){
+   const current:any=await req.payload.findByID({collection:'website-pages',id:originalDoc.id,draft:false,depth:0,overrideAccess:true,req})
+   const previousPath=current._status==='published'?current.path:null
+   rememberPublishedPath(req,originalDoc.id,previousPath)
+   if(family==='home'&&previousPath&&data._status==='draft')throw new ValidationError({errors:[{path:'_status',message:'Save a draft to prepare changes while Home stays published.'}]})
+  }
+
   if(!isCmsAdmin({req})&&originalDoc){for(const key of ['contractVersion','slug','path','pageFamily','templateKey','templatePath','allowTemplateClone']){if(data[key]!==undefined&&data[key]!==originalDoc[key])throw new ValidationError({errors:[{path:key,message:'Keep the existing page template and address.'}]});data[key]=originalDoc[key]}if(family!=='home'){const trusted:any=await req.payload.findByID({collection:'website-pages',id:originalDoc.id,draft:true,depth:0,overrideAccess:true,req});data.sourceImport=trusted.sourceImport}}
 
-  if(family==='home'&&originalDoc?._status==='published'&&data._status==='draft'&&req.query?.draft!=='true'&&req.query?.draft!==true)throw new ValidationError({errors:[{path:'_status',message:'Save a draft to prepare changes while Home stays published.'}]})
+  if(family==='home'&&originalDoc?._status==='published'&&data._status==='draft'&&!isNativeDraftRequest(req))throw new ValidationError({errors:[{path:'_status',message:'Save a draft to prepare changes while Home stays published.'}]})
   if(family==='home'&&((data.slug??originalDoc?.slug)!=='home'||(data.path??originalDoc?.path)!=='/'||(data.contractVersion??originalDoc?.contractVersion)!=='home.editor.v1'))throw new ValidationError({errors:[{path:'slug',message:'This editor is for the Home page.'}]})
   if(family==='home'&&!isCmsAdmin({req})&&originalDoc){
    const trusted:any=await req.payload.findByID({collection:'website-pages',id:originalDoc.id,draft:false,depth:0,overrideAccess:true,req})
@@ -62,8 +70,8 @@ export const WebsitePages:CollectionConfig={
   }
   return data
  }],afterChange:[async({doc,previousDoc,req})=>{
-  if(req.query?.draft==='true'||req.query?.draft===true)return doc
-  const previousPublishedPath=previousDoc?._status==='published'?previousDoc.path:null,publishedPath=doc._status==='published'?doc.path:null
+  if(isNativeDraftRequest(req))return doc
+  const remembered=publishedPathBeforeChange(req,doc.id),previousPublishedPath=remembered!==undefined?remembered:previousDoc?._status==='published'?previousDoc.path:null,publishedPath=doc._status==='published'?doc.path:null
   if(!publishedPath&&!previousPublishedPath)return doc
   const revision=await websitePageRevision(doc,req)
   const operation=publishedPath?'publish':'unpublish';const eventKey=hash({id:doc.id,updatedAt:doc.updatedAt,revision,operation,publishedPath,previousPublishedPath});const existing=await req.payload.find({collection:'website-page-publications' as any,where:{eventKey:{equals:eventKey}},limit:1,depth:0,overrideAccess:true,req})

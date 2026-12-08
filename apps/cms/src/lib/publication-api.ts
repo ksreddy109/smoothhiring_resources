@@ -50,7 +50,7 @@ async function handler(action: string, req: PayloadRequest) {
     if (action === 'complete' && (!data.receipt || Array.isArray(data.receipt) || typeof data.receipt !== 'object' || JSON.stringify(data.receipt).length > 2000 || Object.keys(data.receipt).some(k => !['sourceCommit', 'manifestSha256', 'buildId', 'artifactPrefix'].includes(k)))) throw fail('INVALID_REQUEST', 400)
     if (action === 'record-build-intent') for (const k of ['sourceArtifact', 'sourceVersion', 'sourceCommit', 'sourcePackageSha256', 'idempotencyToken']) if (typeof data[k] !== 'string' || data[k].length > 500 || !data[k].length) throw fail('INVALID_REQUEST', 400)
   } catch (e: any) { return Response.json({ error: e.status ? e.message : 'INVALID_REQUEST' }, { status: 400 }) }
-  if (action === 'claim' && data.buildScope !== undefined && data.buildScope !== declaredScope + '-only') return Response.json({ error: 'BUILD_SCOPE_MISMATCH' }, { status: 409 })
+  if (action === 'claim' && ((declaredScope === 'pages' && data.buildScope !== 'pages-only') || (data.buildScope !== undefined && data.buildScope !== declaredScope + '-only'))) return Response.json({ error: 'BUILD_SCOPE_MISMATCH' }, { status: 409 })
   let client
   try { client = await req.payload.db.pool.connect() } catch { return Response.json({ error: 'PUBLICATION_STORAGE_UNAVAILABLE' }, { status: 503 }) }
   try {
