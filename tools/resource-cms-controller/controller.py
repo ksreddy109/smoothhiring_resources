@@ -61,6 +61,16 @@ class Worker:
   if self.leased('check')['state']!='current':raise RuntimeError('STALE_REVISION')
  def run(self):
   self.delivery_evidence=None
+  # A different scope may have stopped for reconciliation while retaining the
+  # shared S3 lock. Wait before claiming a queue or paying for another build.
+  # Promotion still acquires the authoritative conditional lock afterwards.
+  lock_read=subprocess.run(['aws','s3','cp','s3://smoothhiring-codepipeline-artifacts-507071832009/resource-publications/publisher.lock','-','--only-show-errors','--region','us-east-1'],capture_output=True,text=True,timeout=30)
+  if lock_read.returncode:raise RuntimeError('PUBLICATION_LOCK_READ_UNAVAILABLE')
+  if len(lock_read.stdout)>4096:raise RuntimeError('PUBLICATION_LOCK_INVALID')
+  try:publication_lock=json.loads(lock_read.stdout)
+  except (ValueError,TypeError):raise RuntimeError('PUBLICATION_LOCK_INVALID') from None
+  if not isinstance(publication_lock,dict) or type(publication_lock.get('version')) is not int or publication_lock['version']!=1 or type(publication_lock.get('released')) is not bool:raise RuntimeError('PUBLICATION_LOCK_INVALID')
+  if publication_lock['released'] is not True:return {'state':'waiting_publication_lock'}
   claim=self.api_call('claim',{'workerId':'resource-cms-staging-controller' if self.scope=='resources' else self.scope+'-cms-staging-controller','leaseSeconds':180,'buildScope':self.scope+'-only'})
   if claim['state']!='claimed':return {'state':claim['state']}
   if claim.get('target')!='v2' or claim.get('buildScope')!=self.scope+'-only':raise RuntimeError('PUBLICATION_SCOPE_MISMATCH')
