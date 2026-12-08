@@ -4,7 +4,7 @@ import { queueResourcePublication, queueResourceWithdrawal } from '../lib/public
 import { ValidationError, type Where, type CollectionConfig } from 'payload'
 import { restoreResourceAnchors } from '../lib/resource-anchors.ts'
 import { resourceLetterError } from '../lib/resource-letters.ts'
-import { resourceContentError, resourcePathError, hasResourceBody } from '../lib/resource-content.ts'
+import { resourceContentError, resourcePathError, resourcePreviewURL, hasResourceBody } from '../lib/resource-content.ts'
 
 export const ResourcePages: CollectionConfig = {
   slug: 'resource-pages',
@@ -16,6 +16,7 @@ export const ResourcePages: CollectionConfig = {
     readVersions: isCmsEditor,
   },
   admin: {
+    preview: (doc, { req }) => doc.id == null || doc.sourceOnly ? null : resourcePreviewURL(doc.urlPath, req.payload.config.serverURL),
     useAsTitle: 'title',
     defaultColumns: ['title', 'urlPath', 'pageType', 'status'],
     description:

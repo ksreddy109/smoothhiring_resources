@@ -47,3 +47,15 @@ export function resourcePathError(value: unknown): string | null {
   } catch { return 'Resource paths must use valid URL encoding.' }
   return null
 }
+
+/** Same-origin authenticated preview; the query is the relative native urlPath. */
+export function resourcePreviewURL(value: unknown, serverURL: unknown): string | null {
+  if (typeof value !== 'string' || resourcePathError(value) || typeof serverURL !== 'string') return null
+  try {
+    const url = new URL(serverURL)
+    if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null
+    url.pathname = '/cms-preview/resource'
+    url.search = new URLSearchParams({ path: value }).toString()
+    return url.href
+  } catch { return null }
+}
