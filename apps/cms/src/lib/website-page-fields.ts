@@ -1,3 +1,4 @@
+import { lexicalStateHooks } from './lexical-state.ts'
 import type { Block, Field, TextField, UploadField, ArrayField, GroupField, RichTextField } from 'payload'
 import { BlocksFeature, EXPERIMENTAL_TableFeature, LinkFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { isCmsAdmin, isCmsEditor } from './cms-access.ts'
@@ -31,7 +32,7 @@ export const articleImageBlock: Block = {
     { name: 'sources', dbName: 'srcs', type: 'array', maxRows: 20, admin: { hidden: true }, fields: [text('media', undefined, 1000), { ...text('srcset', undefined, 12000), validate: srcsetError }] },
   ],
 }
-const rich = (name: string, label?: string): RichTextField => ({ name, label, type: 'richText', validate: (v: unknown) => websiteContentError(v) || true, editor: lexicalEditor({ features: ({ defaultFeatures }) => [...defaultFeatures.filter(feature => feature.key !== 'link'), LinkFeature({ enabledCollections: [] }), EXPERIMENTAL_TableFeature(), BlocksFeature({ blocks: [articleImageBlock] })] }) })
+const rich = (name: string, label?: string): RichTextField => ({ name, label, type: 'richText', hooks: lexicalStateHooks(), validate: (v: unknown) => websiteContentError(v) || true, editor: lexicalEditor({ features: ({ defaultFeatures }) => [...defaultFeatures.filter(feature => feature.key !== 'link'), LinkFeature({ enabledCollections: [] }), EXPERIMENTAL_TableFeature(), BlocksFeature({ blocks: [articleImageBlock] })] }) })
 const notBlog = (field: Field): Field => ({ ...field, admin: { ...field.admin, condition: (data: any) => data.templateKey !== 'blog-archive.v1' } } as Field)
 const cover = (name: string, label: string): GroupField => ({ name, label, type: 'group', fields: [image('image', 'Choose image'), text('alt', 'Image description', 2000), { ...text('src', 'Original image address', 3000), validate: imageLink, admin: { hidden: true } }, { ...text('mobileSrc', 'Original mobile image address', 3000), validate: imageLink, admin: { hidden: true } }, { name: 'width', type: 'number', admin: { hidden: true } }, { name: 'height', type: 'number', admin: { hidden: true } }, fixed('sha256')] })
 export const websiteExtraMetaFields: Field[] = [

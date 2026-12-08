@@ -1,3 +1,4 @@
+import { lexicalStateHooks } from '../lib/lexical-state.ts'
 import { adminField, isCmsAdmin, isCmsEditor } from '../lib/cms-access.ts'
 import { queueResourcePublication, queueResourceWithdrawal } from '../lib/publication-hooks.ts'
 import { ValidationError, type Where, type CollectionConfig } from 'payload'
@@ -102,6 +103,7 @@ export const ResourcePages: CollectionConfig = {
     {
       name: 'content',
       type: 'richText',
+      hooks: lexicalStateHooks(),
       validate: (value: unknown) => resourceContentError(value) || true,
       admin: {
         description:
