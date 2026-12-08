@@ -15,7 +15,8 @@
     "generate:types": "payload generate:types",
     "generate:importmap": "payload generate:importMap",
     "migrate": "payload migrate",
-    "migrate:create": "payload migrate:create"
+    "migrate:create": "payload migrate:create",
+    "test:content": "node --experimental-strip-types --test src/lib/lexical-state.test.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "^3.0.0",
