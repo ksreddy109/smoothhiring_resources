@@ -9,6 +9,7 @@ User=cmsprodbridge
 Group=cmsprodbridge
 UMask=0077
 Environment=AWS_REGION=us-east-1
+Environment=AWS_DEFAULT_REGION=us-east-1
 Environment=AWS_PROFILE=cms-production-producer
 Environment=AWS_CONFIG_FILE=/dev/null
 Environment=AWS_EC2_METADATA_DISABLED=true
