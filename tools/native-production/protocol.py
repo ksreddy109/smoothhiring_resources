@@ -26,7 +26,7 @@ def native_event_pair(statuses):
  result={}
  for scope in ['pages','resources']:
   s=statuses[scope];latest=s.get('latestRevision')
-  require(isinstance(latest,int)and latest>0 and s.get('state')in ['idle','building','releasing','attention','retry'],'NATIVE_EVENT_UNAVAILABLE')
+  require(isinstance(latest,int)and latest>0 and s.get('state')in ['idle','pending','building','releasing','completed','attention','retry','failed'],'NATIVE_EVENT_UNAVAILABLE')
   result[scope]=latest
  return result
 def content_key(source,revisions):

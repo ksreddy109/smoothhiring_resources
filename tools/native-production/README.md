@@ -53,6 +53,6 @@ Bridge CodeDeploy changes only its own current symlink and three bridge/credenti
 
 Before live enable: E2 verifies IAM/UID isolation, observer grants and real TLS, exact V1 two-source+Build/Deploy wiring; W3 supplies the normal auto-plan/authority/HEAD-fence adapter and registry publisher; normal CMS branch CI deploys the reviewed artifact; then capture the one idempotent end-to-end production proof. Until these pass this candidate is NOT a completed production CMS connection.
 
-Validation: nine Python protocol cases, six credential isolation/atomic-write/failure cases and three actual Node subprocess input-adapter cases pass; all Python files compile, all runtime Node modules parse, locked npm ci installs14 packages, and the isolated build-artifact/admitted-native-source check passes. Workflow YAML is parsed separately; production AWS/DB installation and end-to-end commissioning are not yet run.
+Validation: ten Python protocol cases, six credential isolation/atomic-write/failure cases and three actual Node subprocess input-adapter cases pass; all Python files compile, all runtime Node modules parse, locked npm ci installs14 packages, and the isolated build-artifact/admitted-native-source check passes. Workflow YAML is parsed separately; production AWS/DB installation and end-to-end commissioning are not yet run.
 
 No new EC2/RDS capacity is proposed. Each content version uses roughly the current46MB JSON snapshot plus existing normal build/storage requests. No purchase or paid provider test is part of commissioning.

@@ -13,6 +13,9 @@ class Protocol(unittest.TestCase):
   p=patch_pipeline(pipeline());self.assertRaises(ValueError,start_request,p,'a'*40,'','b'*64);p['stages'][0]['actions'][1]['configuration']['AllowOverrideForS3ObjectKey']='true';self.assertRaises(ValueError,validate_pipeline,p)
  def test_native_publish_does_not_wait_for_v2_delivery(self):
   good={'state':'building','latestRevision':2,'completedRevision':1,'buildId':'v2-build'};self.assertEqual(native_event_pair({'pages':good,'resources':good}),{'pages':2,'resources':2});self.assertRaises(ValueError,native_event_pair,{'pages':{'state':'unknown'},'resources':good})
+ def test_pending_native_publish_does_not_require_v2_claim(self):
+  for state in ['pending','completed','failed']:
+   s={'state':state,'latestRevision':4,'completedRevision':2};self.assertEqual(native_event_pair({'pages':s,'resources':s}),{'pages':4,'resources':4})
  def test_unknown_start_never_retries(self):self.assertEqual(next_action({'phase':'starting','contentKey':'k'},'k'),'attention-start-outcome-unknown')
  def test_same_execution_polled_and_delivery_must_match(self):
   s={'phase':'running','contentKey':'k','executionId':'e','sourceCommit':'a'*40,'snapshotManifestSHA256':'b'*64};self.assertEqual(next_action(s,'k','InProgress'),'poll-same-execution');self.assertEqual(next_action(s,'k','Succeeded',{}),'attention-delivery-unconfirmed');self.assertEqual(next_action(s,'k','Succeeded',{'releaseId':'k','sourceCommit':'a'*40,'snapshotManifestSHA256':'b'*64}),'complete')
