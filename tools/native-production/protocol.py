@@ -16,7 +16,10 @@ def validate_pipeline(p):
  require(len(git)==1 and len(pin)==1,'TWO_REVIEWED_SOURCES_REQUIRED')
  require(git[0]['configuration'].get('FullRepositoryId')=='KetSoftware/smoothhiring-website'and git[0]['configuration'].get('BranchName')=='production','CODE_SOURCE_MISMATCH')
  require(pin[0]['actionTypeId']['provider']=='S3'and pin[0]['configuration'].get('S3Bucket')==BUCKET and pin[0]['configuration'].get('S3ObjectKey')==INPUT_KEY and pin[0]['configuration'].get('PollForSourceChanges')=='false'and pin[0]['configuration'].get('AllowOverrideForS3ObjectKey','false')=='false','SNAPSHOT_SOURCE_MISMATCH')
- require(any(s['name']=='Deploy'for s in p['stages']),'NORMAL_DEPLOY_STAGE_REQUIRED')
+ for stage,project in [('Build','smoothhiring-website-production-artifact'),('Deploy','smoothhiring-website-production-deploy')]:
+  actions=[a for st in p['stages']if st['name']==stage for a in st['actions']if a['actionTypeId']['provider']=='CodeBuild']
+  require(len(actions)==1,'NORMAL_BUILD_DEPLOY_REQUIRED');a=actions[0]
+  require(a['configuration'].get('ProjectName')==project and a['configuration'].get('PrimarySource')=='SourceArtifact'and {'SourceArtifact','ProductionSnapshotInput'}.issubset({x['name']for x in a.get('inputArtifacts',[])}),'SECONDARY_INPUT_WIRING_REQUIRED')
  return git[0]['name'],pin[0]['name']
 def native_event_pair(statuses):
  # Native Publish is the approval. Do not wait for the independent v2 upload/CDN.
@@ -59,4 +62,10 @@ def patch_pipeline(p):
  source=next(s for s in p['stages']if any(a['actionTypeId']['category']=='Source'for a in s['actions']))
  require(not any(a['name']=='ProductionSnapshotSource'for a in source['actions']),'ALREADY_PATCHED')
  source['actions'].append({'name':'ProductionSnapshotSource','actionTypeId':{'category':'Source','owner':'AWS','provider':'S3','version':'1'},'runOrder':1,'configuration':{'S3Bucket':BUCKET,'S3ObjectKey':INPUT_KEY,'PollForSourceChanges':'false','AllowOverrideForS3ObjectKey':'false'},'outputArtifacts':[{'name':'ProductionSnapshotInput'}],'inputArtifacts':[]})
+ for stage,project in [('Build','smoothhiring-website-production-artifact'),('Deploy','smoothhiring-website-production-deploy')]:
+  actions=[a for st in p['stages']if st['name']==stage for a in st['actions']if a['actionTypeId']['provider']=='CodeBuild']
+  require(len(actions)==1,'NORMAL_BUILD_DEPLOY_REQUIRED');a=actions[0]
+  require(a['configuration'].get('ProjectName')==project and a['configuration'].get('PrimarySource')=='SourceArtifact','NORMAL_PRIMARY_SOURCE_MISMATCH')
+  a.setdefault('inputArtifacts',[]).append({'name':'ProductionSnapshotInput'})
+ validate_pipeline(p)
  return p

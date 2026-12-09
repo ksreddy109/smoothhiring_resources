@@ -1,6 +1,7 @@
 [Unit]
 Description=SmoothHiring shared-authoring production publication bridge
-After=network-online.target resource-cms.service
+After=network-online.target resource-cms.service website-production-credentials.service
+Requires=website-production-credentials.service
 Wants=network-online.target
 [Service]
 Type=simple
@@ -9,8 +10,9 @@ Group=cmsprodbridge
 UMask=0077
 Environment=AWS_REGION=us-east-1
 Environment=AWS_PROFILE=cms-production-producer
-Environment=AWS_CONFIG_FILE=/opt/resource-cms/shared/production-bridge/aws-config
-Environment=AWS_SHARED_CREDENTIALS_FILE=/dev/null
+Environment=AWS_CONFIG_FILE=/dev/null
+Environment=AWS_EC2_METADATA_DISABLED=true
+Environment=AWS_SHARED_CREDENTIALS_FILE=/run/smoothhiring-cms-producer/credentials
 Environment=HOME=/opt/resource-cms/state/production-bridge
 Environment=HTTP_PROXY=http://127.0.0.1:3199
 Environment=HTTPS_PROXY=http://127.0.0.1:3199
@@ -22,6 +24,8 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
+IPAddressDeny=169.254.169.254/32
+IPAddressDeny=fd00:ec2::254/128
 ReadWritePaths=/opt/resource-cms/state/production-bridge
 [Install]
 WantedBy=multi-user.target

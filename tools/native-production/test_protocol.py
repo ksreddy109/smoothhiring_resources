@@ -1,9 +1,12 @@
 import unittest,copy
 from protocol import *
-def pipeline():return {'name':PIPELINE,'pipelineType':'V1','stages':[{'name':'Source','actions':[{'name':'WebsiteSource','actionTypeId':{'category':'Source','provider':'CodeStarSourceConnection'},'configuration':{'FullRepositoryId':'KetSoftware/smoothhiring-website','BranchName':'production'}}]},{'name':'Deploy','actions':[]}]}
+def pipeline():
+ return {'name':PIPELINE,'pipelineType':'V1','stages':[{'name':'Source','actions':[{'name':'WebsiteSource','actionTypeId':{'category':'Source','provider':'CodeStarSourceConnection'},'configuration':{'FullRepositoryId':'KetSoftware/smoothhiring-website','BranchName':'production'}}]}]+[{'name':stage,'actions':[{'name':stage+'Action','actionTypeId':{'category':stage,'provider':'CodeBuild'},'configuration':{'ProjectName':project,'PrimarySource':'SourceArtifact'},'inputArtifacts':[{'name':'SourceArtifact'}]+([{'name':'SiteArtifact'}]if stage=='Deploy'else[])}]}for stage,project in [('Build','smoothhiring-website-production-artifact'),('Deploy','smoothhiring-website-production-deploy')]]}
 class Protocol(unittest.TestCase):
  def test_v1_pins_both_sources_without_variables(self):
-  p=patch_pipeline(pipeline());r=start_request(p,'a'*40,'version-1','b'*64);self.assertNotIn('variables',r);self.assertEqual([x['revisionType']for x in r['sourceRevisions']],['COMMIT_ID','S3_OBJECT_VERSION_ID']);self.assertEqual(p['stages'][1],pipeline()['stages'][1])
+  p=patch_pipeline(pipeline());r=start_request(p,'a'*40,'version-1','b'*64);self.assertNotIn('variables',r);self.assertEqual([x['revisionType']for x in r['sourceRevisions']],['COMMIT_ID','S3_OBJECT_VERSION_ID']);self.assertEqual(p['stages'][1]['actions'][0]['configuration'],pipeline()['stages'][1]['actions'][0]['configuration']);self.assertEqual(p['stages'][2]['actions'][0]['inputArtifacts'],[{'name':'SourceArtifact'},{'name':'SiteArtifact'},{'name':'ProductionSnapshotInput'}])
+ def test_missing_deploy_secondary_rejected(self):
+  p=patch_pipeline(pipeline());p['stages'][2]['actions'][0]['inputArtifacts'].pop();self.assertRaisesRegex(ValueError,'SECONDARY_INPUT_WIRING_REQUIRED',validate_pipeline,p)
  def test_wrong_target_or_branch_rejected(self):
   p=patch_pipeline(pipeline());p['stages'][0]['actions'][0]['configuration']['BranchName']='main';self.assertRaisesRegex(ValueError,'CODE_SOURCE_MISMATCH',validate_pipeline,p)
  def test_no_unversioned_or_override_key(self):

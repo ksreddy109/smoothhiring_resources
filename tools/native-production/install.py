@@ -25,25 +25,33 @@ subprocess.run(['chown','cmsprodbridge:cmsprodbridge',str(stateDir)],check=True)
 lock=(stateDir/'dispatch.lock').open('a');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
 subprocess.run(['chown','cmsprodbridge:cmsprodbridge',str(stateDir/'dispatch.lock')],check=True)
 assert pathlib.Path(c['stateFile']).with_suffix('.lock')==stateDir/'dispatch.lock','Shared dispatcher lock required'
-wasActive=subprocess.run(['systemctl','is-active','--quiet','website-production-bridge.service']).returncode==0
-wasEnabled=subprocess.run(['systemctl','is-enabled','--quiet','website-production-bridge.service']).returncode==0
+units=['website-production-credentials.service','website-production-credentials.timer','website-production-bridge.service']
+wasActive={name:subprocess.run(['systemctl','is-active','--quiet',name]).returncode==0 for name in units}
+wasEnabled={name:subprocess.run(['systemctl','is-enabled','--quiet',name]).returncode==0 for name in units}
 current=root/'production-bridge/current';prior=os.readlink(current)if current.is_symlink()else None
-unit=pathlib.Path('/etc/systemd/system/website-production-bridge.service');oldUnit=unit.read_bytes()if unit.exists()else None
+unitRoot=pathlib.Path('/etc/systemd/system')
+oldUnits={name:(unitRoot/name).read_bytes()if(unitRoot/name).exists()else None for name in units}
 try:
  if c.get('enabled')is True:
   assert c.get('normalDeployPolicyContract')=='native-cms-plan-policy.v1','Future policy/HEAD-fence contract must pass before enabling'
- subprocess.run(['systemctl','stop','website-production-bridge.service'],check=False,capture_output=True)
+ subprocess.run(['systemctl','stop',*reversed(units)],check=False,capture_output=True)
  pending=current.with_name('current.next');pending.unlink(missing_ok=True);pending.symlink_to(release);os.replace(pending,current)
- shutil.copyfile(src/'website-production-bridge.service',unit);subprocess.run(['systemctl','daemon-reload'],check=True)
- if c.get('enabled')is True:subprocess.run(['systemctl','enable','--now','website-production-bridge.service'],check=True)
+ for name in units:shutil.copyfile(src/name,unitRoot/name)
+ subprocess.run(['systemctl','daemon-reload'],check=True)
+ if c.get('enabled')is True:
+  subprocess.run(['systemctl','start','website-production-credentials.service'],check=True)
+  subprocess.run(['systemctl','enable','--now','website-production-credentials.timer','website-production-bridge.service'],check=True)
  print(json.dumps({'state':'BRIDGE_INSTALLED'if c.get('enabled')is True else'BRIDGE_STAGED_DISABLED','sourceCommit':sha,'nativeCMSRestarted':False,'productionAPIChanged':False}))
 except Exception:
+ subprocess.run(['systemctl','stop',*reversed(units)],check=False,capture_output=True)
  if prior:
   pending=current.with_name('current.rollback');pending.unlink(missing_ok=True);pending.symlink_to(prior);os.replace(pending,current)
  else:current.unlink(missing_ok=True)
- if oldUnit is not None:unit.write_bytes(oldUnit)
- else:unit.unlink(missing_ok=True)
+ for name,body in oldUnits.items():
+  if body is not None:(unitRoot/name).write_bytes(body)
+  else:(unitRoot/name).unlink(missing_ok=True)
  subprocess.run(['systemctl','daemon-reload'],check=True)
- subprocess.run(['systemctl','enable'if wasEnabled else'disable','website-production-bridge.service'],check=False,capture_output=True)
- if wasActive:subprocess.run(['systemctl','start','website-production-bridge.service'],check=True)
+ for name in units:
+  subprocess.run(['systemctl','enable'if wasEnabled[name]else'disable',name],check=False,capture_output=True)
+  if wasActive[name]:subprocess.run(['systemctl','start',name],check=True)
  raise

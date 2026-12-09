@@ -12,6 +12,8 @@ if stateFile.exists():
  if s.get('phase')=='completed'and s.get('nativeRevisions')and s.get('sourcePolicySHA256'):last=json.dumps(s['nativeRevisions'],sort_keys=True)+s['sourcePolicySHA256']
 while True:
  try:
+  session=json.loads(pathlib.Path('/run/smoothhiring-cms-producer/expiration.json').read_text())
+  if session.get('version')!='cms-producer-session.v1'or session.get('roleArn')!='arn:aws:iam::507071832009:role/cms-production-snapshot-producer'or session.get('expiresAt',0)<=time.time()+30:raise RuntimeError('Producer credential session expired or unavailable')
   refresh(cfg)
   native=json.loads(subprocess.check_output([node,str(ROOT/'observe.mjs'),cfg['observerConfigFile']],text=True,timeout=15))
   policy=json.loads(pathlib.Path(cfg['sourcePolicyFile']).read_text());event=json.dumps({k:native[k]['latestRevision']for k in ['pages','resources']},sort_keys=True)+policy['policySHA256']
