@@ -41,6 +41,7 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: native-cms-bridge
@@ -52,7 +53,7 @@ jobs:
         run: |
           test "$(aws sts get-caller-identity --query Account --output text)" = 507071832009
           test '${{ vars.CMS_PRODUCTION_TARGET }}' = shared-authoring-v1
-          aws s3api put-object --bucket smoothhiring-codepipeline-artifacts-507071832009 --key "native-cms-authoring/builds/${GITHUB_SHA}/bridge.zip" --body native-cms-bridge.zip --if-none-match '*' --server-side-encryption AES256 > upload.json
+          python3 tools/native-production/upload-artifact.py > upload.json
           python3 - <<'PY'
           import json,os,subprocess
           v=json.load(open('upload.json'))['VersionId']

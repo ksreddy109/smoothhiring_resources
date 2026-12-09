@@ -22,4 +22,15 @@ class Protocol(unittest.TestCase):
  def test_other_release_never_confirms_delivery(self):
   s={'phase':'running','contentKey':'k','executionId':'e','sourceCommit':'a'*40,'snapshotManifestSHA256':'b'*64};self.assertEqual(next_action(s,'k','Succeeded',{'releaseId':'other','sourceCommit':'a'*40,'snapshotManifestSHA256':'b'*64}),'attention-delivery-unconfirmed')
  def test_dedup_and_changed_content_guard(self):self.assertEqual(next_action({'phase':'completed','contentKey':'k'},'k'),'deduplicated');self.assertRaises(ValueError,next_action,{'phase':'running','contentKey':'old'},'new')
+ def test_new_head_publication_waits_for_old_known_terminal_run(self):
+  old='a'*64;new='b'*64;s={'phase':'running','contentKey':old,'executionId':'old-execution'}
+  self.assertFalse(newer_publication_handoff(s,new,'Failed'))
+  s.update(latestInputContentKey=new,latestInputVersion='new-version')
+  for status in ['InProgress','Stopping',None,'Unknown','Succeeded']:self.assertFalse(newer_publication_handoff(s,new,status))
+  for status in ['Failed','Stopped','Superseded']:self.assertTrue(newer_publication_handoff(s,new,status))
+  self.assertEqual(next_action(s,old,'Failed'),'failed-existing-execution')
+ def test_same_key_and_unknown_start_never_handoff(self):
+  key='a'*64;s={'phase':'running','contentKey':key,'executionId':'old-execution','latestInputContentKey':key,'latestInputVersion':'v'}
+  self.assertFalse(newer_publication_handoff(s,key,'Failed'));s['phase']='starting';s['latestInputContentKey']='b'*64
+  self.assertFalse(newer_publication_handoff(s,'b'*64,'Failed'));self.assertEqual(next_action({'phase':'starting','contentKey':key},key),'attention-start-outcome-unknown')
 if __name__=='__main__':unittest.main()
