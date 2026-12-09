@@ -1,10 +1,16 @@
 import unittest,copy
 from protocol import *
 def pipeline():
- return {'name':PIPELINE,'pipelineType':'V1','stages':[{'name':'Source','actions':[{'name':'WebsiteSource','actionTypeId':{'category':'Source','provider':'CodeStarSourceConnection'},'configuration':{'FullRepositoryId':'KetSoftware/smoothhiring-website','BranchName':'production'}}]}]+[{'name':stage,'actions':[{'name':stage+'Action','actionTypeId':{'category':stage,'provider':'CodeBuild'},'configuration':{'ProjectName':project,'PrimarySource':'SourceArtifact'},'inputArtifacts':[{'name':'SourceArtifact'}]+([{'name':'SiteArtifact'}]if stage=='Deploy'else[])}]}for stage,project in [('Build','smoothhiring-website-production-artifact'),('Deploy','smoothhiring-website-production-deploy')]]}
+ return {'name':PIPELINE,'pipelineType':'V2','stages':[{'name':'Source','actions':[{'name':'WebsiteSource','actionTypeId':{'category':'Source','provider':'CodeStarSourceConnection'},'configuration':{'FullRepositoryId':'KetSoftware/smoothhiring-website','BranchName':'production'}}]}]+[{'name':stage,'actions':[{'name':stage+'Action','actionTypeId':{'category':stage,'provider':'CodeBuild'},'configuration':{'ProjectName':project,'PrimarySource':'SourceArtifact'},'inputArtifacts':[{'name':'SourceArtifact'}]+([{'name':'SiteArtifact'}]if stage=='Deploy'else[])}]}for stage,project in [('Build','smoothhiring-website-production-artifact'),('Deploy','smoothhiring-website-production-deploy')]]}
 class Protocol(unittest.TestCase):
- def test_v1_pins_both_sources_without_variables(self):
+ def test_v2_pins_both_sources_without_variables(self):
   p=patch_pipeline(pipeline());r=start_request(p,'a'*40,'version-1','b'*64);self.assertNotIn('variables',r);self.assertEqual([x['revisionType']for x in r['sourceRevisions']],['COMMIT_ID','S3_OBJECT_VERSION_ID']);self.assertEqual(p['stages'][1]['actions'][0]['configuration'],pipeline()['stages'][1]['actions'][0]['configuration']);self.assertEqual(p['stages'][2]['actions'][0]['inputArtifacts'],[{'name':'SourceArtifact'},{'name':'SiteArtifact'},{'name':'ProductionSnapshotInput'}])
+ def test_v1_or_missing_type_cannot_reach_pinned_start(self):
+  for kind in ['V1',None]:
+   p=pipeline()
+   if kind is None:p.pop('pipelineType')
+   else:p['pipelineType']=kind
+   self.assertRaisesRegex(ValueError,'PIPELINE_TARGET_MISMATCH',patch_pipeline,p)
  def test_missing_deploy_secondary_rejected(self):
   p=patch_pipeline(pipeline());p['stages'][2]['actions'][0]['inputArtifacts'].pop();self.assertRaisesRegex(ValueError,'SECONDARY_INPUT_WIRING_REQUIRED',validate_pipeline,p)
  def test_wrong_target_or_branch_rejected(self):

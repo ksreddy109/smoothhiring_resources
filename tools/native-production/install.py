@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run only by reviewed CodeDeploy. Installs the bridge; never restarts the native CMS/API."""
-import pathlib,json,hashlib,os,shutil,subprocess,sys,fcntl
+import pathlib,json,hashlib,os,shutil,subprocess,sys,fcntl,importlib.util
 src=pathlib.Path(__file__).resolve().parent;root=pathlib.Path('/opt/resource-cms');manifest=json.loads((src/'bridge-artifact.json').read_text());sha=manifest['sourceCommit']
 assert len(sha)==40 and all(c in '0123456789abcdef'for c in sha)
 # Explicitly admit the existing shared native runtime. A native-code change needs its
@@ -31,17 +31,20 @@ wasEnabled={name:subprocess.run(['systemctl','is-enabled','--quiet',name]).retur
 current=root/'production-bridge/current';prior=os.readlink(current)if current.is_symlink()else None
 unitRoot=pathlib.Path('/etc/systemd/system')
 oldUnits={name:(unitRoot/name).read_bytes()if(unitRoot/name).exists()else None for name in units}
+rejectionGate=(root/'shared/production-bridge/rejected-start-attestation.json').exists()
 try:
  if c.get('enabled')is True:
   assert c.get('normalDeployPolicyContract')=='native-cms-plan-policy.v1','Future policy/HEAD-fence contract must pass before enabling'
  subprocess.run(['systemctl','stop',*reversed(units)],check=False,capture_output=True)
+ spec=importlib.util.spec_from_file_location('rejected_start',src/'reconcile-rejected-start.py');rejected=importlib.util.module_from_spec(spec);spec.loader.exec_module(rejected)
+ reconciliation=rejected.reconcile(pathlib.Path(c['stateFile']))
  pending=current.with_name('current.next');pending.unlink(missing_ok=True);pending.symlink_to(release);os.replace(pending,current)
  for name in units:shutil.copyfile(src/name,unitRoot/name)
  subprocess.run(['systemctl','daemon-reload'],check=True)
  if c.get('enabled')is True:
   subprocess.run(['systemctl','start','website-production-credentials.service'],check=True)
   subprocess.run(['systemctl','enable','--now','website-production-credentials.timer','website-production-bridge.service'],check=True)
- print(json.dumps({'state':'BRIDGE_INSTALLED'if c.get('enabled')is True else'BRIDGE_STAGED_DISABLED','sourceCommit':sha,'nativeCMSRestarted':False,'productionAPIChanged':False}))
+ print(json.dumps({'state':'BRIDGE_INSTALLED'if c.get('enabled')is True else'BRIDGE_STAGED_DISABLED','sourceCommit':sha,'nativeCMSRestarted':False,'productionAPIChanged':False,'rejectedStartReconciliation':reconciliation}))
 except Exception:
  subprocess.run(['systemctl','stop',*reversed(units)],check=False,capture_output=True)
  if prior:
@@ -53,5 +56,5 @@ except Exception:
  subprocess.run(['systemctl','daemon-reload'],check=True)
  for name in units:
   subprocess.run(['systemctl','enable'if wasEnabled[name]else'disable',name],check=False,capture_output=True)
-  if wasActive[name]:subprocess.run(['systemctl','start',name],check=True)
+  if wasActive[name]and not(rejectionGate and name=='website-production-bridge.service'):subprocess.run(['systemctl','start',name],check=True)
  raise
