@@ -1,0 +1,4 @@
+{
+ "Version":"2012-10-17",
+ "Statement":[{"Effect":"Allow","Action":"sts:AssumeRole","Resource":"arn:aws:iam::507071832009:role/cms-production-snapshot-producer"}]
+}

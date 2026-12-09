@@ -1,0 +1,23 @@
+[Unit]
+Description=SmoothHiring staging CMS %i publication consumer
+After=network.target resource-cms.service resource-cms-egress.service
+Requires=resource-cms.service resource-cms-egress.service
+Conflicts=resource-home-publication-controller.service
+[Service]
+Type=simple
+User=resourcecms
+Group=resourcecms
+WorkingDirectory=/opt/resource-cms
+ExecStart=/usr/bin/python3 /opt/resource-cms/shared/launch-publication.py %i
+Restart=on-failure
+RestartSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/resource-cms/state
+MemoryMax=768M
+CPUQuota=50%
+TimeoutStopSec=45
+[Install]
+WantedBy=multi-user.target

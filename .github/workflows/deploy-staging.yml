@@ -2,9 +2,6 @@ name: Deploy staging to S3
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - staging
 
 env:
   AWS_REGION: us-east-1

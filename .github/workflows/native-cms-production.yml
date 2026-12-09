@@ -1,0 +1,61 @@
+name: Native CMS shared-authoring production bridge
+on:
+  pull_request:
+    branches: [staging, main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: native-cms-production
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -B -m unittest discover -s tools/native-production -p 'test_*.py'
+      - run: node --check tools/native-production/capture.mjs && node --check tools/native-production/observe.mjs && node --check tools/native-production/input-env.mjs
+      - run: npm ci --prefix tools/native-production --ignore-scripts --no-audit --no-fund
+      - run: node --test tools/native-production/test-*.mjs
+      - run: python3 tools/native-production/build-artifact.py /tmp/native-cms-bridge-artifact
+      - run: cd /tmp/native-cms-bridge-artifact && zip -qr /tmp/native-cms-bridge.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-cms-bridge
+          path: /tmp/native-cms-bridge.zip
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: cms-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-cms-bridge
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::507071832009:role/gh-smoothhiring-cms-authoring
+          aws-region: us-east-1
+      - name: Exact shared-authoring target only
+        run: |
+          test "$(aws sts get-caller-identity --query Account --output text)" = 507071832009
+          test '${{ vars.CMS_PRODUCTION_TARGET }}' = shared-authoring-v1
+          aws s3api put-object --bucket smoothhiring-codepipeline-artifacts-507071832009 --key "native-cms-authoring/builds/${GITHUB_SHA}/bridge.zip" --body native-cms-bridge.zip --if-none-match '*' --server-side-encryption AES256 > upload.json
+          python3 - <<'PY'
+          import json,os,subprocess
+          v=json.load(open('upload.json'))['VersionId']
+          r=json.loads(subprocess.check_output(['aws','deploy','create-deployment','--application-name','SmoothhiringNativeCMS','--deployment-group-name','shared-authoring','--s3-location',f"bucket=smoothhiring-codepipeline-artifacts-507071832009,key=native-cms-authoring/builds/{os.environ['GITHUB_SHA']}/bridge.zip,bundleType=zip,version={v}",'--description',f"Reviewed CMS bridge source {os.environ['GITHUB_SHA']}"]))
+          subprocess.run(['aws','deploy','wait','deployment-successful','--deployment-id',r['deploymentId']],check=True)
+          PY

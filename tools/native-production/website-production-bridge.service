@@ -1,0 +1,34 @@
+[Unit]
+Description=SmoothHiring shared-authoring production publication bridge
+After=network-online.target resource-cms.service website-production-credentials.service
+Requires=website-production-credentials.service
+Wants=network-online.target
+[Service]
+Type=simple
+User=cmsprodbridge
+Group=cmsprodbridge
+UMask=0077
+Environment=AWS_REGION=us-east-1
+Environment=AWS_DEFAULT_REGION=us-east-1
+Environment=AWS_PROFILE=cms-production-producer
+Environment=AWS_CONFIG_FILE=/dev/null
+Environment=AWS_EC2_METADATA_DISABLED=true
+Environment=NODE_OPTIONS=--require=/opt/resource-cms/production-bridge/current/proxy-agents.cjs
+Environment=NODE_USE_ENV_PROXY=1
+Environment=AWS_SHARED_CREDENTIALS_FILE=/run/smoothhiring-cms-producer/credentials
+Environment=HOME=/opt/resource-cms/state/production-bridge
+Environment=HTTP_PROXY=http://127.0.0.1:3199
+Environment=HTTPS_PROXY=http://127.0.0.1:3199
+Environment=NO_PROXY=127.0.0.1,localhost,169.254.169.254
+ExecStart=/usr/bin/python3 /opt/resource-cms/production-bridge/current/watch.py /opt/resource-cms/shared/production-bridge/bridge.json
+Restart=on-failure
+RestartSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+IPAddressDeny=169.254.169.254/32
+IPAddressDeny=fd00:ec2::254/128
+ReadWritePaths=/opt/resource-cms/state/production-bridge
+[Install]
+WantedBy=multi-user.target

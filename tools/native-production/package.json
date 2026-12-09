@@ -1,0 +1,1 @@
+{"name":"@smoothhiring/native-production-bridge","private":true,"version":"0.1.0","type":"module","dependencies":{"@aws-sdk/client-codepipeline":"3.1187.0","@aws-sdk/client-s3":"3.1187.0","@aws-sdk/client-sts":"3.1187.0","pg":"8.20.0"}}
