@@ -1,0 +1,19 @@
+import unittest,copy
+from protocol import *
+def pipeline():return {'name':PIPELINE,'pipelineType':'V1','stages':[{'name':'Source','actions':[{'name':'WebsiteSource','actionTypeId':{'category':'Source','provider':'CodeStarSourceConnection'},'configuration':{'FullRepositoryId':'KetSoftware/smoothhiring-website','BranchName':'production'}}]},{'name':'Deploy','actions':[]}]}
+class Protocol(unittest.TestCase):
+ def test_v1_pins_both_sources_without_variables(self):
+  p=patch_pipeline(pipeline());r=start_request(p,'a'*40,'version-1','b'*64);self.assertNotIn('variables',r);self.assertEqual([x['revisionType']for x in r['sourceRevisions']],['COMMIT_ID','S3_OBJECT_VERSION_ID']);self.assertEqual(p['stages'][1],pipeline()['stages'][1])
+ def test_wrong_target_or_branch_rejected(self):
+  p=patch_pipeline(pipeline());p['stages'][0]['actions'][0]['configuration']['BranchName']='main';self.assertRaisesRegex(ValueError,'CODE_SOURCE_MISMATCH',validate_pipeline,p)
+ def test_no_unversioned_or_override_key(self):
+  p=patch_pipeline(pipeline());self.assertRaises(ValueError,start_request,p,'a'*40,'','b'*64);p['stages'][0]['actions'][1]['configuration']['AllowOverrideForS3ObjectKey']='true';self.assertRaises(ValueError,validate_pipeline,p)
+ def test_native_publish_does_not_wait_for_v2_delivery(self):
+  good={'state':'building','latestRevision':2,'completedRevision':1,'buildId':'v2-build'};self.assertEqual(native_event_pair({'pages':good,'resources':good}),{'pages':2,'resources':2});self.assertRaises(ValueError,native_event_pair,{'pages':{'state':'unknown'},'resources':good})
+ def test_unknown_start_never_retries(self):self.assertEqual(next_action({'phase':'starting','contentKey':'k'},'k'),'attention-start-outcome-unknown')
+ def test_same_execution_polled_and_delivery_must_match(self):
+  s={'phase':'running','contentKey':'k','executionId':'e','sourceCommit':'a'*40,'snapshotManifestSHA256':'b'*64};self.assertEqual(next_action(s,'k','InProgress'),'poll-same-execution');self.assertEqual(next_action(s,'k','Succeeded',{}),'attention-delivery-unconfirmed');self.assertEqual(next_action(s,'k','Succeeded',{'releaseId':'k','sourceCommit':'a'*40,'snapshotManifestSHA256':'b'*64}),'complete')
+ def test_other_release_never_confirms_delivery(self):
+  s={'phase':'running','contentKey':'k','executionId':'e','sourceCommit':'a'*40,'snapshotManifestSHA256':'b'*64};self.assertEqual(next_action(s,'k','Succeeded',{'releaseId':'other','sourceCommit':'a'*40,'snapshotManifestSHA256':'b'*64}),'attention-delivery-unconfirmed')
+ def test_dedup_and_changed_content_guard(self):self.assertEqual(next_action({'phase':'completed','contentKey':'k'},'k'),'deduplicated');self.assertRaises(ValueError,next_action,{'phase':'running','contentKey':'old'},'new')
+if __name__=='__main__':unittest.main()

@@ -1,0 +1,1 @@
+{"name":"@smoothhiring/native-production-bridge","private":true,"version":"0.1.0","type":"module","dependencies":{"pg":"8.20.0"}}

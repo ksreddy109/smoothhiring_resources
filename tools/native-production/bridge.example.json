@@ -1,0 +1,11 @@
+{
+  "enabled": false,
+  "account": "507071832009",
+  "target": "https://smoothhiring.com",
+  "pipeline": "smoothhiring-website-production",
+  "cmsOrigin": "https://resources-cms-staging.smoothhiring.com",
+  "stateFile": "/opt/resource-cms/state/production-bridge/dispatch.json",
+  "sourcePolicyFile": "/opt/resource-cms/state/production-bridge/source-policy.json",
+  "observerConfigFile": "/opt/resource-cms/shared/production-bridge/observer.json",
+  "normalDeployPolicyContract": "REQUIRES_REVIEWED_DEPLOYED_NATIVE_CMS_PLAN_POLICY_V1"
+}
