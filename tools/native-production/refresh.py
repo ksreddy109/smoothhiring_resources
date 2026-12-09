@@ -2,7 +2,9 @@
 import pathlib,json,subprocess,tempfile,hashlib,tarfile,os
 BUCKET='smoothhiring-codepipeline-artifacts-507071832009';KEY='production-website-state/approved-source.json'
 READERS={'pages-core.mjs','home-core.mjs','navigation-core.mjs','core.mjs','cms-json.mjs','release.json'}
-def aws(*args):return json.loads(subprocess.check_output(['aws',*args,'--output','json'],text=True))
+ROOT=pathlib.Path(__file__).resolve().parent
+NODE='/opt/resource-cms/node-v22.23.5-linux-x64/bin/node'
+def aws(*args):return json.loads(subprocess.check_output([NODE,str(ROOT/'sdk-call.mjs'),*args],text=True))
 def digest(file):
  h=hashlib.sha256()
  with pathlib.Path(file).open('rb')as f:

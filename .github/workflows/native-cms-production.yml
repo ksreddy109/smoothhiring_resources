@@ -24,8 +24,8 @@ jobs:
           python-version: '3.12'
       - run: python3 -B -m unittest discover -s tools/native-production -p 'test_*.py'
       - run: node --check tools/native-production/capture.mjs && node --check tools/native-production/observe.mjs && node --check tools/native-production/input-env.mjs
-      - run: node --test tools/native-production/test-input-env.mjs
       - run: npm ci --prefix tools/native-production --ignore-scripts --no-audit --no-fund
+      - run: node --test tools/native-production/test-*.mjs
       - run: python3 tools/native-production/build-artifact.py /tmp/native-cms-bridge-artifact
       - run: cd /tmp/native-cms-bridge-artifact && zip -qr /tmp/native-cms-bridge.zip .
       - uses: actions/upload-artifact@v4

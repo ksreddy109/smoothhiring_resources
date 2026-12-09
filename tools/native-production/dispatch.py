@@ -1,7 +1,9 @@
 """One immutable production dispatch. Default is inspection; enable only through normal CI."""
 import argparse,os,pathlib,json,subprocess,tempfile,zipfile,hashlib,uuid,fcntl,datetime
 from protocol import *
-def aws(*args):return json.loads(subprocess.check_output(['aws',*args,'--output','json'],text=True))
+ROOT=pathlib.Path(__file__).resolve().parent
+NODE='/opt/resource-cms/node-v22.23.5-linux-x64/bin/node'
+def aws(*args):return json.loads(subprocess.check_output([NODE,str(ROOT/'sdk-call.mjs'),*args],text=True))
 def save(file,value):
  tmp=file.with_name(file.name+'.tmp');fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
  with os.fdopen(fd,'w')as h:json.dump(value,h);h.flush();os.fsync(h.fileno())

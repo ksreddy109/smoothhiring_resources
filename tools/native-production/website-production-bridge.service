@@ -13,6 +13,8 @@ Environment=AWS_DEFAULT_REGION=us-east-1
 Environment=AWS_PROFILE=cms-production-producer
 Environment=AWS_CONFIG_FILE=/dev/null
 Environment=AWS_EC2_METADATA_DISABLED=true
+Environment=NODE_OPTIONS=--require=/opt/resource-cms/production-bridge/current/proxy-agents.cjs
+Environment=NODE_USE_ENV_PROXY=1
 Environment=AWS_SHARED_CREDENTIALS_FILE=/run/smoothhiring-cms-producer/credentials
 Environment=HOME=/opt/resource-cms/state/production-bridge
 Environment=HTTP_PROXY=http://127.0.0.1:3199
