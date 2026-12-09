@@ -56,6 +56,9 @@ def next_action(state,key,pipeline_status=None,delivery=None):
   if pipeline_status=='Succeeded':return 'complete'if delivery and delivery.get('releaseId')==state['contentKey']and delivery.get('snapshotManifestSHA256')==state['snapshotManifestSHA256']and delivery.get('sourceCommit')==state['sourceCommit']else'attention-delivery-unconfirmed'
   return 'failed-existing-execution'
  return 'attention-reconciliation-required'
+def newer_publication_handoff(state,key,pipeline_status):
+ """Only a distinct, already HEAD-pinned publication may follow a known terminal run."""
+ return bool(state and state.get('phase')=='running' and state.get('executionId') and state.get('contentKey')!=key and HEX64.fullmatch(key or '') and state.get('latestInputContentKey')==key and state.get('latestInputVersion') and state.get('latestInputVersion')!='null' and pipeline_status in ['Failed','Stopped','Superseded'])
 def patch_pipeline(p):
  """Offline candidate only. E2 applies after reviewing the complete pipeline/plan transport."""
  p=copy.deepcopy(p);require(p['name']==PIPELINE and p.get('pipelineType','V1')=='V1','PIPELINE_TARGET_MISMATCH')
