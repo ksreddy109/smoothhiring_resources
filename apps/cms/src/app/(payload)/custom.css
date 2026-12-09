@@ -1,0 +1,12 @@
+/* Let the native breadcrumb share the mobile header with its account control. */
+@media (max-width: 768px) {
+  .app-header__step-nav-wrapper {
+    min-width: 0;
+    flex: 1 1 0%;
+  }
+
+  .app-header__step-nav {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

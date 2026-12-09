@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules
 /.pnp
 .pnp.*
 .yarn/*
@@ -16,11 +16,17 @@
 # next.js
 /.next/
 /out/
+apps/*/.next/
+apps/*/out/
 
 # production
 /build
 
+# smooth-ui (clone beside repo or CI checks out to ./smooth_ui)
+/smooth_ui
+
 # misc
+.turbo
 /ported
 .DS_Store
 *.pem
