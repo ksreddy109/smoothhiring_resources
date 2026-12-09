@@ -3,7 +3,7 @@ import pathlib,subprocess,json,hashlib,shutil,sys
 repo=pathlib.Path(__file__).resolve().parents[2];here=pathlib.Path(__file__).resolve().parent;out=pathlib.Path(sys.argv[1]).resolve();out.mkdir(parents=True,exist_ok=False)
 source=subprocess.check_output(['git','-C',str(repo),'rev-parse','HEAD'],text=True).strip()
 subprocess.run(['git','-C',str(repo),'diff','--exit-code','1ce1b766b8f5dd454da56dd13eecf210b5fbe134','HEAD','--','apps/cms'],check=True)
-files=['refresh-credentials.py','website-production-credentials.service','website-production-credentials.timer','sdk-call.mjs','protocol.py','dispatch.py','refresh.py','watch.py','observe.mjs','capture.mjs','input-env.mjs','install.py','website-production-bridge.service','package.json','package-lock.json']
+files=['refresh-credentials.py','website-production-credentials.service','website-production-credentials.timer','sdk-call.mjs','protocol.py','dispatch.py','refresh.py','watch.py','observe.mjs','capture.mjs','input-env.mjs','install.py','reconcile-rejected-start.py','website-production-bridge.service','package.json','package-lock.json']
 manifest={'version':'native-cms-bridge-artifact.v1','sourceCommit':source,'admittedNativeSource':'1ce1b766b8f5dd454da56dd13eecf210b5fbe134','nativeSourceFiles':{},'files':{}}
 for f in files:
  shutil.copyfile(here/f,out/f);manifest['files'][f]=hashlib.sha256((out/f).read_bytes()).hexdigest()

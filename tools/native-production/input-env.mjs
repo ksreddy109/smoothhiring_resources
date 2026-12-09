@@ -1,4 +1,4 @@
-/** Normal Build input adapter for the V1 secondary Source artifact; no shell evaluation. */
+/** Normal Build input adapter for the V2 secondary Source artifact; no shell evaluation. */
 import fs from 'node:fs';import path from 'node:path';import{spawnSync}from'node:child_process';
 const inputRoot=process.env.CODEBUILD_SRC_DIR_ProductionSnapshotInput;
 if(!inputRoot||!path.isAbsolute(inputRoot))throw Error('Version-pinned secondary snapshot artifact required');
