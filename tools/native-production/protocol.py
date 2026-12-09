@@ -9,7 +9,7 @@ def require(ok,reason):
  if not ok:raise ValueError(reason)
 def digest(value):return hashlib.sha256(json.dumps(value,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
 def validate_pipeline(p):
- require(p['name']==PIPELINE and p.get('pipelineType','V1')=='V1','PIPELINE_TARGET_MISMATCH')
+ require(p['name']==PIPELINE and p.get('pipelineType')=='V2','PIPELINE_TARGET_MISMATCH')
  sources=[a for s in p['stages']for a in s['actions']if a['actionTypeId']['category']=='Source']
  git=[a for a in sources if a['actionTypeId']['provider']=='CodeStarSourceConnection']
  pin=[a for a in sources if a['name']=='ProductionSnapshotSource']
@@ -61,7 +61,7 @@ def newer_publication_handoff(state,key,pipeline_status):
  return bool(state and state.get('phase')=='running' and state.get('executionId') and state.get('contentKey')!=key and HEX64.fullmatch(key or '') and state.get('latestInputContentKey')==key and state.get('latestInputVersion') and state.get('latestInputVersion')!='null' and pipeline_status in ['Failed','Stopped','Superseded'])
 def patch_pipeline(p):
  """Offline candidate only. E2 applies after reviewing the complete pipeline/plan transport."""
- p=copy.deepcopy(p);require(p['name']==PIPELINE and p.get('pipelineType','V1')=='V1','PIPELINE_TARGET_MISMATCH')
+ p=copy.deepcopy(p);require(p['name']==PIPELINE and p.get('pipelineType')=='V2','PIPELINE_TARGET_MISMATCH')
  source=next(s for s in p['stages']if any(a['actionTypeId']['category']=='Source'for a in s['actions']))
  require(not any(a['name']=='ProductionSnapshotSource'for a in source['actions']),'ALREADY_PATCHED')
  source['actions'].append({'name':'ProductionSnapshotSource','actionTypeId':{'category':'Source','owner':'AWS','provider':'S3','version':'1'},'runOrder':1,'configuration':{'S3Bucket':BUCKET,'S3ObjectKey':INPUT_KEY,'PollForSourceChanges':'false','AllowOverrideForS3ObjectKey':'false'},'outputArtifacts':[{'name':'ProductionSnapshotInput'}],'inputArtifacts':[]})
