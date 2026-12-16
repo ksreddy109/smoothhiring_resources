@@ -13,6 +13,10 @@ type ResourceLinkProps = Omit<MuiLinkProps<typeof NextLink>, "href"> & {
 export const ResourceLink = forwardRef<HTMLAnchorElement, ResourceLinkProps>(
   function ResourceLink({ href, ...props }, ref) {
     const url = Array.isArray(href) ? resourcePath(href) : href;
+    const toolPath = url.replace(/^https:\/\/smoothhiring\.com/, "").split(/[?#]/)[0].replace(/\/$/, "");
+    if (toolPath === "/resources/ai-job-description" || toolPath === "/resources/ai-interview-kit") {
+      return <MuiLink component="a" href={`https://smoothhiring.com${toolPath}/`} ref={ref} {...props} />;
+    }
     return <MuiLink component={NextLink} href={url} ref={ref} {...props} />;
   }
 );

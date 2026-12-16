@@ -32,35 +32,35 @@ import {
 import { ShButton, ShPaper } from '@/integrations/smooth-hiring-ui';
 import { ResourceHeroCtaButtons } from '@/components/resources/layout';
 import { ResourceCTA } from '@/components/resources/ResourceCTA';
-import { SHPostJobUrl, SHSignUpUrl } from '@/lib/resources-constants';
+import { SHHiringUrl, SHDemoUrl } from '@/lib/resources-constants';
 
 const stats = [
-  { value: '500+', label: 'Job description templates' },
-  { value: '100+', label: 'HR policy templates' },
-  { value: '16+', label: 'Recruiting email templates' },
-  { value: 'Free', label: 'No account required' },
+  { value: '464', label: 'Job description templates' },
+  { value: '99', label: 'HR policy templates' },
+  { value: '16', label: 'Recruiting email templates' },
+  { value: 'Templates', label: 'Copy and customize' },
 ];
 
 const aiToolCards = [
   {
-    title: 'AI Interview Kit Generator',
+    title: 'AI Interview Questions Generator',
     description:
-      'Structured questions, sample answers, and scoring notes for any role — built in under a minute.',
+      'Draft interview questions and sample answers around the role you enter.',
     href: '/resources/ai-interview-kit/',
-    buttonText: 'Build interview kit',
+    buttonText: 'Draft questions',
     variant: 'primary' as const,
     Icon: RecordVoiceOverOutlinedIcon,
-    features: ['Role-specific question banks', 'Sample answers included', 'Ready to share with your team'],
+    features: ['Enter a job role', 'Add industry context', 'Review your draft'],
   },
   {
     title: 'AI Job Description Generator',
     description:
-      'Turn a job title into a complete, board-ready description with the right tone for your industry.',
+      'Draft a job description from a title, industry and company context.',
     href: '/resources/ai-job-description/',
     buttonText: 'Write job description',
     variant: 'success' as const,
     Icon: WysiwygOutlinedIcon,
-    features: ['Optimized for job boards', 'Industry-aware language', 'Edit and copy in one flow'],
+    features: ['Enter a job title', 'Add context', 'Review and edit'],
   },
 ];
 
@@ -75,8 +75,8 @@ const jobDescriptionLinks = [
 
 const interviewKitLinks = [
   {
-    title: 'AI Interview Kit Generator',
-    description: 'Generate role-specific interview questions and scorecards in seconds.',
+    title: 'AI Interview Questions Generator',
+    description: 'Draft interview questions around a job role.',
     href: '/resources/ai-interview-kit/',
     Icon: RecordVoiceOverOutlinedIcon,
   },
@@ -165,17 +165,17 @@ export const ResourcesHomeContent = () => {
   return (
     <MarketingPage>
       <MarketingHero
-        eyebrow={{ label: 'Free hiring resources' }}
-        title='Free Hiring Resources, Templates & AI Tools'
-        description="Everything you need to hire faster, all in one place — and completely free. Browse SmoothHiring's library of job description templates, interview kits, offer letters, HR policy templates, and AI-powered generators built for recruiters and HR teams. No sign-up, no paywall. Just practical hiring resources you can use today."
+        eyebrow={{ label: 'Hiring resources' }}
+        title='Hiring Resources, Templates & AI Tools'
+        description="Browse job descriptions, offer letters, workplace policies and recruiting emails. Explore AI tools for drafting job descriptions and interview questions."
       >
         <ResourceHeroCtaButtons
-          primary={{ href: SHSignUpUrl, label: 'Try SmoothHiring Free', endIcon: <ArrowForwardIcon /> }}
-          secondary={{ href: SHPostJobUrl, label: 'Post a Job Free' }}
+          primary={{ href: '/resources/job-description-templates/', label: 'Browse templates', endIcon: <ArrowForwardIcon /> }}
+          secondary={{ href: SHHiringUrl, label: 'Explore hiring software' }}
           primaryVariant='green'
         />
         <MarketingHeroFootnote variant='body2'>
-          Free trial · No credit card required · Trusted by 5,000+ employers
+          Copy a template and adapt it to your team.
         </MarketingHeroFootnote>
       </MarketingHero>
 
@@ -184,7 +184,7 @@ export const ResourcesHomeContent = () => {
       <MarketingSection
         id='job-description-templates'
         title='Job Description Templates'
-        description='Free job description templates and examples for every role — copy, customize, and post in minutes.'
+        description='Job description templates and examples you can copy and customize.'
       >
         <LinkGrid cards={jobDescriptionLinks} />
       </MarketingSection>
@@ -192,7 +192,7 @@ export const ResourcesHomeContent = () => {
       <MarketingSection
         id='interview-kits'
         title='Interview Kits & Questions'
-        description='Structured interview kits and invitation emails so every interviewer runs a fair, consistent process.'
+        description='Explore a question-drafting tool and a separate library of interview invitation emails.'
       >
         <LinkGrid cards={interviewKitLinks} />
       </MarketingSection>
@@ -215,8 +215,8 @@ export const ResourcesHomeContent = () => {
 
       <MarketingSection
         id='ai-tools'
-        title='Free AI Hiring Tools'
-        description='Generate job descriptions and interview kits with AI — no sign-up required.'
+        title='AI Hiring Tools'
+        description='Explore tools for drafting job descriptions and interview questions.'
       >
         <Stack direction={{ xs: 'column', md: 'row' }} gap={2.5}>
           {aiToolCards.map(({ Icon, ...card }) => (
@@ -266,18 +266,17 @@ export const ResourcesHomeContent = () => {
                   Post jobs and manage candidates in one place
                 </MarketingCardTitle>
                 <Typography variant='body2' color='text.secondary' lineHeight={1.65}>
-                  Distribute to 100+ boards, screen with predictive hiring, and keep your pipeline moving without
-                  switching tools.
+                  Explore job posting, applicant reviews and interviews in one hiring workflow.
                 </Typography>
                 <MarketingCardActionRow>
                   <ShButton
                     component='a'
-                    href={SHSignUpUrl}
+                    href={SHHiringUrl}
                     variant='contained'
                     color='primary'
                     endIcon={<ArrowForwardIcon />}
                   >
-                    Try SmoothHiring free
+                    Explore hiring software
                   </ShButton>
                 </MarketingCardActionRow>
               </MarketingCardPadding>
@@ -287,18 +286,17 @@ export const ResourcesHomeContent = () => {
             <ShPaper variant='outlined' height='100%' noPadding>
               <MarketingCardPadding>
                 <Typography variant='overline' color='success.main'>
-                  Predictive hiring
+                  Candidate reviews
                 </Typography>
                 <MarketingCardTitle variant='h3' component='h3'>
-                  Rank candidates by job fit, not guesswork
+                  Keep candidate reviews together
                 </MarketingCardTitle>
                 <Typography variant='body2' color='text.secondary' lineHeight={1.65}>
-                  SmoothHiring scores applicants so your team interviews the right people first — especially when
-                  volume is high.
+                  Keep interview notes and candidate reviews with the applications your team is considering.
                 </Typography>
                 <MarketingCardActionRow>
-                  <ShButton component='a' href={SHPostJobUrl} variant='outlined' color='primary' endIcon={<ArrowForwardIcon />}>
-                    Post a job free
+                  <ShButton component='a' href={SHDemoUrl} variant='outlined' color='primary' endIcon={<ArrowForwardIcon />}>
+                    Book a demo
                   </ShButton>
                 </MarketingCardActionRow>
               </MarketingCardPadding>
@@ -308,7 +306,7 @@ export const ResourcesHomeContent = () => {
       </MarketingSection>
 
       <MarketingCtaSection>
-        <ResourceCTA buttonText='Post a job free' />
+        <ResourceCTA />
       </MarketingCtaSection>
     </MarketingPage>
   );

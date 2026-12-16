@@ -66,7 +66,7 @@ export const RejectionTemplateHome = () => {
           and keeps qualified people open to future roles at your company. Candidates who hear nothing assume the worst,
           leave negative reviews on sites like Glassdoor and Indeed, and rarely apply again. Candidates who get a
           thoughtful rejection email often come back — and tell others about a positive experience even after a
-          &apos;no&apos;. A few minutes spent sending a proper candidate rejection email pays off for years.
+          &apos;no&apos;. A clear rejection email helps candidates understand your decision.
         </Typography>
 
         <Typography variant='h5' component='h2' gutterBottom fontWeight={600} marginTop={4}>
@@ -78,9 +78,7 @@ export const RejectionTemplateHome = () => {
           application. If you can offer brief, useful feedback, do so respectfully; if you can&apos;t, a sincere
           acknowledgement of their effort is enough. Avoid vague phrases like &apos;we went with a stronger candidate&apos;
           that leave people hanging, and stay away from anything that could sound like a critique of them as a person.
-          Close the email by wishing them well, and where appropriate, invite them to apply for future roles. The whole
-          message should fit in a few short paragraphs — long enough to feel personal, short enough to read in under a
-          minute.
+          Close the email by wishing them well, and where appropriate, invite them to apply for future roles. The message should fit in a few short paragraphs so it is easy to scan.
         </Typography>
 
         <Typography variant='h5' component='h2' gutterBottom fontWeight={600} marginTop={4}>

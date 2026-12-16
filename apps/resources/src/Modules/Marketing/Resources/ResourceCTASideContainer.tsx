@@ -6,7 +6,7 @@ import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import { ShLogo } from '@smoothhiring/smooth-ui';
 import { ShPaper } from '@smoothhiring/smooth-ui';
 import { PrimaryThemeColor, PrimaryWordpressThemeColor, ShGreen } from '@smoothhiring/smooth-ui';
-import { SHSignUpLink } from 'shared/constants';
+import { SHHiringUrl } from '@/lib/resources-constants';
 import { ShGreenBtn } from '@smoothhiring/smooth-ui';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 
@@ -25,7 +25,7 @@ export const ResourceCTASideContainer = () => {
               Need to Hire?
             </Typography>
             <Typography variant='body1' maxWidth='150px' paddingBottom={2}>
-              Try our ATS software and post jobs instantly to 100's of job boards.
+              Explore job posting and applicant tracking for your team.
             </Typography>
             <Stack direction='row' spacing={2} paddingTop={1} paddingBottom={6} alignItems='center'>
               <LinkedInIcon sx={{ fontSize: 20 }} />
@@ -34,8 +34,8 @@ export const ResourceCTASideContainer = () => {
               <SiGlassdoor size={20} color={ShGreen} />
               <SiIndeed size={20} color={PrimaryThemeColor} />
             </Stack>
-            <ShGreenBtn href={SHSignUpLink} variant='contained' disableElevation size='medium' startIcon={<ArrowForwardIcon />}>
-              Post your job
+            <ShGreenBtn component="a" href={SHHiringUrl} variant='contained' disableElevation size='medium' startIcon={<ArrowForwardIcon />}>
+              Explore hiring software
             </ShGreenBtn>
           </Stack>
         </ShPaper>

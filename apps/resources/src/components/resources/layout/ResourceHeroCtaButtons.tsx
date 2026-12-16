@@ -24,7 +24,7 @@ const sharedButtonProps = {
 };
 
 function linkComponent(href: string) {
-  return href.startsWith('http') ? 'a' : ResourceLink;
+  return href === '/resources' || href.startsWith('/resources/') ? ResourceLink : 'a';
 }
 
 /**
