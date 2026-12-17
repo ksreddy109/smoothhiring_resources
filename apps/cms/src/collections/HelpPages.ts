@@ -1,6 +1,7 @@
 import type { CollectionConfig, Where } from 'payload'
 import { ValidationError } from 'payload'
 import { createHash } from 'node:crypto'
+import { publishLocalWebsite } from '../lib/local-website-publish.ts'
 import { adminField, isCmsAdmin, isCmsEditor } from '../lib/cms-access.ts'
 import { recordNativeDraftOperation, isNativeDraftRequest, rememberPublishedPath, publishedPathBeforeChange } from '../lib/native-draft.ts'
 
@@ -22,10 +23,12 @@ export const HelpPages: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'space', 'route', 'isGroup', 'updatedAt'],
-    description: 'Edit Help articles here. Publish your changes, then run the website publication to make them live.',
+    description: 'Publish your article here, then use Publish website to make saved changes live.',
   },
   versions: { drafts: true },
+  endpoints: [{ path: '/publish-website', method: 'post', handler: publishLocalWebsite }],
   fields: [
+    { name: 'publishWebsite', type: 'ui', admin: { position: 'sidebar', components: { Field: '@/components/PublishWebsiteButton#PublishWebsiteButton' } } },
     { name: 'route', label: 'Help address', type: 'text', required: true, unique: true, maxLength: 300,
       access: { create: adminField, update: adminField }, validate: (value: unknown) => validRoute(value) || 'Enter a valid Help, HRMS, or LMS path.' },
     { name: 'space', type: 'select', required: true, options: ['help', 'hrms', 'lms'], access: { create: adminField, update: adminField } },
@@ -38,7 +41,7 @@ export const HelpPages: CollectionConfig = {
     { name: 'seoTitle', label: 'Search title', type: 'text', maxLength: 300 },
     { name: 'seoDescription', label: 'Search description', type: 'textarea' },
     { name: 'sourcePublishedAt', type: 'date', access: { create: adminField, update: adminField }, admin: { hidden: true } },
-    { name: 'markdown', label: 'Article', type: 'textarea', admin: { condition: data => !data.isGroup, description: 'Article content in Markdown. Upload a PNG, JPEG, WebP, or GIF in Media, copy its URL, and insert it as ![description](image URL). Publish the article, then publish the website.' } },
+    { name: 'markdown', label: 'Article', type: 'textarea', admin: { condition: data => !data.isGroup, description: 'Article content in Markdown. Upload a PNG, JPEG, WebP, or GIF in Media, copy its URL, and insert it as ![description](image URL). Publish the article, then use Publish website.' } },
     { name: 'redirect', label: 'Group destination', type: 'text', maxLength: 300,
       access: { create: adminField, update: adminField }, admin: { condition: data => Boolean(data.isGroup) },
       validate: (value: unknown) => !value || validRoute(value) || 'Enter a valid destination path.' },
