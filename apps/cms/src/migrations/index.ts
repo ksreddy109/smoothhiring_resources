@@ -1,3 +1,4 @@
+import * as migration_20261216_235740_help_pages from './20261216_235740_help_pages';
 import * as migration_20261207_220550_resource_cms_initial from './20261207_220550_resource_cms_initial';
 import * as migration_20261208_005241_resource_publication_queue from './20261208_005241_resource_publication_queue';
 import * as migration_20261208_063725_cms_editor_roles from './20261208_063725_cms_editor_roles';
@@ -35,5 +36,10 @@ export const migrations = [
     up: migration_20261208_104014_website_template_identity.up,
     down: migration_20261208_104014_website_template_identity.down,
     name: '20261208_104014_website_template_identity'
+  },
+  {
+    up: migration_20261216_235740_help_pages.up,
+    down: migration_20261216_235740_help_pages.down,
+    name: '20261216_235740_help_pages',
   },
 ];

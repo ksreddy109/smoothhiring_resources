@@ -73,6 +73,7 @@ export interface Config {
     'resource-publications': ResourcePublication;
     'website-pages': WebsitePage;
     'website-page-publications': WebsitePagePublication;
+    'help-pages': HelpPage;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -86,6 +87,7 @@ export interface Config {
     'resource-publications': ResourcePublicationsSelect<false> | ResourcePublicationsSelect<true>;
     'website-pages': WebsitePagesSelect<false> | WebsitePagesSelect<true>;
     'website-page-publications': WebsitePagePublicationsSelect<false> | WebsitePagePublicationsSelect<true>;
+    'help-pages': HelpPagesSelect<false> | HelpPagesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -1108,6 +1110,36 @@ export interface WebsitePagePublication {
   createdAt: string;
 }
 /**
+ * Help content is being prepared for the website. Publishing here does not yet update the public Help site.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "help-pages".
+ */
+export interface HelpPage {
+  id: number;
+  route: string;
+  space: 'help' | 'hrms' | 'lms';
+  title: string;
+  isGroup?: boolean | null;
+  parentRoute?: string | null;
+  order: number;
+  description?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  sourcePublishedAt?: string | null;
+  /**
+   * Article content in Markdown.
+   */
+  markdown?: string | null;
+  redirect?: string | null;
+  sourceHtml?: string | null;
+  sourceMarkdownSHA256?: string | null;
+  sourceResponseSHA256?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1154,6 +1186,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'website-page-publications';
         value: number | WebsitePagePublication;
+      } | null)
+    | ({
+        relationTo: 'help-pages';
+        value: number | HelpPage;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2014,6 +2050,30 @@ export interface WebsitePagePublicationsSelect<T extends boolean = true> {
   errorSummary?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "help-pages_select".
+ */
+export interface HelpPagesSelect<T extends boolean = true> {
+  route?: T;
+  space?: T;
+  title?: T;
+  isGroup?: T;
+  parentRoute?: T;
+  order?: T;
+  description?: T;
+  seoTitle?: T;
+  seoDescription?: T;
+  sourcePublishedAt?: T;
+  markdown?: T;
+  redirect?: T;
+  sourceHtml?: T;
+  sourceMarkdownSHA256?: T;
+  sourceResponseSHA256?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

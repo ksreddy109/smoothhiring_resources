@@ -13,6 +13,7 @@ import { Users } from './collections/Users.ts'
 import { Media } from './collections/Media.ts'
 import { ResourcePublications } from './collections/ResourcePublications.ts'
 import { ResourcePages } from './collections/ResourcePages.ts'
+import { HelpPages } from './collections/HelpPages.ts'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -49,7 +50,7 @@ export default buildConfig({
     },
   },
   globals: [WebsiteNavigation],
-  collections: [Users, Media, ResourcePages, ResourcePublications, WebsitePages, WebsitePagePublications],
+  collections: [Users, Media, ResourcePages, ResourcePublications, WebsitePages, WebsitePagePublications, HelpPages],
   editor: lexicalEditor(),
   serverURL,
   secret: payloadSecret,
